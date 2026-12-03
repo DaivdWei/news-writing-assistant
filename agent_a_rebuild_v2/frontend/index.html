@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高校毕业生就业舆情写作系统</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- 背景柔光斑 -->
+  <div class="bg-blobs">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+  </div>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <span class="logo">舆</span>
+      <div>
+        <h1>高校毕业生就业舆情写作系统</h1>
+        <p class="subtitle">范文教 AI 怎么写 · 多源抓素材 · 双分类学习 · 越用越贴合</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div id="status-pill" class="status-pill">连接中…</div>
+      <button id="set-api" class="btn small ghost" title="设置后端地址">⚙ 后端</button>
+    </div>
+  </header>
+
+  <nav class="tabs glass">
+    <button class="tab" data-tab="overview">系统总览</button>
+    <button class="tab" data-tab="examples">范文库</button>
+    <button class="tab active" data-tab="collect">素材采集</button>
+    <button class="tab" data-tab="generate">生成结果</button>
+    <button class="tab" data-tab="feedback">反馈学习</button>
+    <button class="tab" data-tab="memory">记忆（近一周）</button>
+    <button class="tab" data-tab="export">DOCX 导出</button>
+  </nav>
+
+  <main>
+    <!-- 总览 -->
+    <section id="overview" class="panel">
+      <h2 class="section-title">系统总览</h2>
+      <div id="stat-cards" class="stat-grid"></div>
+      <div id="overview-note" class="note"></div>
+    </section>
+
+    <!-- 范文库 -->
+    <section id="examples" class="panel">
+      <div class="row-between">
+        <h2 class="section-title">范文库（双分类风格档案）</h2>
+        <div class="row">
+          <select id="ex-filter" class="input">
+            <option value="">全部</option>
+            <option value="报道类">报道类</option>
+            <option value="评述类">评述类</option>
+          </select>
+          <button id="ex-load" class="btn">加载 / 重建风格档案</button>
+        </div>
+      </div>
+      <div id="ex-meta" class="note"></div>
+      <div id="ex-list" class="card-list"></div>
+      <div id="ex-pager" class="pager"></div>
+    </section>
+
+    <!-- 素材采集 -->
+    <section id="collect" class="panel active">
+      <h2 class="section-title">素材采集</h2>
+      <div class="collect-grid">
+        <div class="glass card">
+          <div class="row-between">
+            <h3>① 链接 / 视频抓取（支持批量，自动识别视频）</h3>
+            <button class="btn small ghost clear-btn" data-clear="url">🗑 清除</button>
+          </div>
+          <textarea id="url-input" class="input" rows="5" placeholder="每行一个新闻或视频链接，系统自动识别文章/视频&#10;https://www.example.com/news/1&#10;https://www.bilibili.com/video/xxxx"></textarea>
+          <div class="row-between">
+            <span class="note">每行一个链接，单次最多 50 条；视频链接（B站/抖音/央视视频等）自动走视频处理</span>
+            <button id="url-btn" class="btn">抓取（自动识别视频）</button>
+          </div>
+          <div id="url-result" class="note"></div>
+        </div>
+        <div class="glass card">
+          <div class="row-between">
+            <h3>② 联网搜索</h3>
+            <button class="btn small ghost clear-btn" data-clear="search">🗑 清除</button>
+          </div>
+          <input id="search-kw" class="input" placeholder="关键词，如：高校毕业生就业 春招" />
+          <button id="search-btn" class="btn block">搜索（DuckDuckGo，自动分类）</button>
+        </div>
+        <div class="glass card">
+          <div class="row-between">
+            <h3>③ 手动粘贴（含标题与链接）</h3>
+            <button class="btn small ghost clear-btn" data-clear="paste">🗑 清除</button>
+          </div>
+          <input id="paste-title" class="input" placeholder="标题（可选）" />
+          <input id="paste-url" class="input" placeholder="原文链接（可选）" />
+          <textarea id="paste-content" class="input" rows="4" placeholder="粘贴新闻正文..."></textarea>
+          <span class="note paste-hint">正文至少 20 字；过短将无法加入素材篮。</span>
+          <input id="paste-source" class="input" placeholder="来源（可选，如：央视网）" />
+          <button id="paste-btn" class="btn block">加入素材篮</button>
+        </div>
+      </div>
+      <h3 class="section-title sm">素材篮 <span id="basket-count" class="badge">0</span></h3>
+      <div id="basket" class="card-list"></div>
+      <button id="gen-btn" class="btn primary block">使用素材篮生成摘要 →</button>
+    </section>
+
+    <!-- 生成结果 -->
+    <section id="generate" class="panel">
+      <div class="row-between">
+        <h2 class="section-title">生成结果</h2>
+        <div class="row">
+          <label class="mini">强制类型</label>
+          <select id="gen-force" class="input">
+            <option value="">自动</option>
+            <option value="报道类">报道类</option>
+            <option value="评述类">评述类</option>
+          </select>
+        </div>
+      </div>
+      <!-- 人工核对清单（2026-12-01 加）：取自 docs/取舍规律观察.md 第八节。
+           为什么做成静态说明而不是逐条提示：逐条提示会被当成"狼来了"（元规则 5），
+           而这份清单是"每篇都该看一眼"的固定动作，放在这里正好。 -->
+      <details class="gen-checklist">
+        <summary>发稿前必看四处（点开）</summary>
+        <ol>
+          <li><b>核心区分漏没漏</b> —— 原文成对提出的概念（如「有形违法／隐形违法」），摘要里有没有这层区分</li>
+          <li><b>模式名改没改</b> —— 原文自己的叫法要沿用（「选、育、训、用」不要写成「全链条体系」，
+              「促、帮、助、稳」不要省略）。但注意：并列枚举（「金专业、金课程、金教材…」）该删</li>
+          <li><b>最要紧那句在不在</b> —— 全篇的核心主张（如「需提前布局配套政策」）有没有被漏掉</li>
+          <li><b>有没有写断、编造</b> —— 结尾是否完整；机构名/政策名/数字是否原文真有</li>
+        </ol>
+      </details>
+      <div id="gen-output" class="card-list"></div>
+    </section>
+
+    <!-- 反馈学习 -->
+    <section id="feedback" class="panel">
+      <h2 class="section-title">反馈学习（双分类独立）</h2>
+      <div id="fb-history" class="card-list"></div>
+    </section>
+
+    <!-- 记忆（近一周）-->
+    <section id="memory" class="panel">
+      <div class="row-between">
+        <h2 class="section-title">记忆（近一周）<span id="mem-count" class="badge">0</span></h2>
+        <div class="row">
+          <select id="mem-filter" class="input">
+            <option value="">全部类型</option>
+            <option value="报道类">报道类</option>
+            <option value="评述类">评述类</option>
+          </select>
+          <input id="mem-search" class="input" placeholder="搜索标题/正文/来源" style="width:180px" />
+          <button class="btn small ghost clear-btn" data-clear="mem-search" title="清除搜索框">🗑</button>
+          <button id="mem-clean" class="btn">清理更早内容</button>
+        </div>
+      </div>
+      <div id="mem-summary" class="note"></div>
+      <div id="mem-list" class="card-list"></div>
+    </section>
+
+    <!-- 导出 -->
+    <section id="export" class="panel">
+      <div class="row-between">
+        <h2 class="section-title">DOCX 导出</h2>
+        <button class="btn small ghost clear-btn" data-clear="export">🗑 清除导出字段</button>
+      </div>
+      <p class="note export-guide">提示：导出整期简报需先在「生成结果」中勾选（点「选入导出」）；未勾选任何条目将导出为空文件。</p>
+      <div class="export-form glass card">
+        <p class="note"><b>两种导出模式</b>：①「整期简报」—— 把多条条目按四章节（一 党中央精神 / 二 重点关注 / 三 国家层面 / 四 地方层面）排版成一份 Word 简报；②「单条一段式」—— 在「生成结果」里每条都有「导出本条 docx」按钮，导出的就是该条标题 + 一段正文（约 100~500 字）+ 链接，参照文档 5.3 节条目格式。</p>
+        <div class="row">
+          <input id="exp-issue" class="input" placeholder="期数（如 20260804）" />
+          <input id="exp-date" class="input" placeholder="日期（如 2026年8月4日）" />
+        </div>
+        <input id="exp-keywords" class="input" placeholder="关键词（空格分隔）" />
+        <textarea id="exp-abstract" class="input" rows="2" placeholder="摘要（可选）"></textarea>
+        <p class="note">「整期简报」只把「生成结果」中标记导出的条目装进来。</p>
+        <button id="exp-btn" class="btn primary block">导出整期简报（多条目）</button>
+      </div>
+      <div id="exp-result" class="note"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/app.js?v=20261201a"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# ===== 密钥（切勿提交）=====
+.env
+
+# ===== Python 缓存 / 虚拟环境 =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ===== 运行时产物（可本地保留，无需入库）=====
+data/output/
+data/cache/*_feedback.json
+data/cache/examples_cache.json
+data/cache/report_style.json
+data/cache/comment_style.json
+
+# ===== 系统/编辑器 =====
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

@@ -1,0 +1,22 @@
+# 高校毕业生就业舆情写作系统 —— 后端依赖
+# 核心依赖（最小运行必需）：
+fastapi
+uvicorn[standard]
+python-docx
+requests
+beautifulsoup4
+lxml
+python-dotenv          # 读取 .env 中的 DASHSCOPE_API_KEY（已有零依赖兜底解析，建议安装）
+
+# 可选增强（缺失时自动降级，不影响启动）：
+# 1) 通义千问生成 / 风格分析 / 分类 / 反馈结构化（需同时安装 dashscope 与 httpx）
+dashscope
+httpx
+# 2) 联网搜索（缺失则用 HTML 接口 / Bing 回退；也可换成 ddgs 库）
+duckduckgo-search
+# 3) 视频字幕（缺失则降级为手动粘贴）
+youtube-transcript-api
+# 4) 浏览器渲染兜底（提升头条/中青网等 JS 动态页抓取成功率）：
+#    装到「后端 Python」后，再运行 `python -m playwright install chromium`
+#    一键安装脚本见项目根目录 install_playwright.bat（自动定位后端 Python）
+playwright

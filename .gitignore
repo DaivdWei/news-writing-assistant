@@ -1,0 +1,74 @@
+# ===== 密钥（切勿提交）=====
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+credentials/
+
+# ===== 历史版本目录（不进版本管理，文件保留在原地）=====
+agent_a_build/
+agent_a_rebuild/
+
+# ===== 临时/调参目录 =====
+_tune_b_dump/
+
+# ===== 本机记忆日志（含本机用户名与绝对路径，不公开）=====
+.workbuddy/
+
+# ===== 数据层：语料与范文含第三方版权原文，不公开 =====
+# 注意：实际路径在 agent_a_rebuild_v2/ 下，故用 **/ 前缀匹配任意层级
+# corpus.json 为抓取产物，含 4119 条第三方新闻正文（317 万字）
+**/data/corpus/
+# examples / format_examples 为 41+237 份 docx 共 146MB+ 范文
+**/data/examples/
+**/data/format_examples/
+# 运行时缓存与产物
+**/data/cache/
+**/data/output/
+**/data/processed/
+**/data/*.docx
+**/*.docx
+**/*.xlsx
+**/*.pptx
+
+# ===== 派生索引（可由 build_corpus.py 重建，不入库）=====
+**/fewshot_index.json
+**/*_index.json
+**/postings.json
+
+# ===== 根目录临时评测产物（_*.json 共 19MB）=====
+**/_*.json
+**/_*.txt
+**/_*.log
+**/_*.py
+**/_*.csv
+**/_*.pkl
+
+# ===== 备份文件 =====
+*.bak
+*.bak-*
+*.orig
+*~
+
+# ===== Python 缓存 / 虚拟环境 =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# ===== 日志 =====
+*.log
+logs/
+
+# ===== 系统/编辑器 =====
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
