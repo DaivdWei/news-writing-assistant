@@ -38,7 +38,7 @@
 |---|---|
 | 后端 Python 文件 | 21 个（`backend/`，含 `generator.py` 约 220KB） |
 | 工具脚本 | 42 个（`tools/`） |
-| 测试 | 14 个（`tests/`） |
+| 测试 | 6 个脚本（`tests/`，纯标准库不需 pytest；另有 `tests/runs/` 8 份历史运行记录） |
 | API 端点 | 19 个 |
 | 语料 | 4119 条，其中 2274 条带原文配对，覆盖 847 家信源 |
 | 范文 | 41 篇（`data/examples/`，未公开） |
@@ -140,7 +140,7 @@
 | 结构化事实（端点/语料/问题/基线） | `api/context.json` |
 
 **技术提示**：GitHub 页面上的 md 文件带渲染和目录；取纯文本请用
-`https://raw.githubusercontent.com/OWNER/REPO/master/<路径>`。
+`https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/<路径>`。
 
 **另有一份 `llms.txt`**（同目录），是给 AI 索引用的精简清单。
 
