@@ -67,9 +67,11 @@ Q6 · 假设你只能改一个地方，改哪里？给出你的排序和理由�
 
 必读（按顺序）：
   https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/AI_CONTEXT.md
-  https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/已否决方案.md
-  https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/元规则.md
+  https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%B7%B2%E5%90%A6%E5%86%B3%E6%96%B9%E6%A1%88.md
+  https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%83%E8%A7%84%E5%88%99.md
   https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/api/context.json
+
+（链接里的 %E5%B7%B2 是中文的 URL 编码，不能手动去掉——去掉会 404。）
 
 硬要求：
 - 每个结论必须标出依据（哪份文档/哪组数据/哪次评测）
