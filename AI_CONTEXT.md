@@ -143,6 +143,8 @@
 
 **技术提示**：GitHub 页面上的 md 文件带渲染和目录；取纯文本请用
 `https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/<路径>`。
+⚠️ **路径含中文时必须做 URL 百分号编码**（如 `已否决方案.md` → `%E5%B7%B2%E5%90%A6%E5%86%B3%E6%96%B9%E6%A1%88.md`）——
+未编码的中文 raw 直链一律返回 404。`api/context.json` 的 `raw_url` 字段已全部编码好，可直接用。
 
 **另有一份 `llms.txt`**（同目录），是给 AI 索引用的精简清单。
 
