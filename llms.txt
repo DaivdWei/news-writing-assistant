@@ -9,6 +9,8 @@
 - [元规则（最高准则，5 条）](agent_a_rebuild_v2/docs/元规则.md)
 - [已否决方案 18 条 + 测量口径陷阱 + 已证伪的病因假说](agent_a_rebuild_v2/docs/已否决方案.md)
 - [问题总清单（11 项，P0/P1/P2）](agent_a_rebuild_v2/docs/2026-12-03-问题总清单.md)
+- [摘要生成规范（五条铁律 + 838 条语料分析）](agent_a_rebuild_v2/data/summary_spec/摘要生成规范.md)
+- [信息点抽取规范](agent_a_rebuild_v2/docs/信息点抽取规范.md)
 
 ## 诊断与裁决
 - [三方诊断对齐：真症结](agent_a_rebuild_v2/docs/三方诊断对齐-真症结.md)

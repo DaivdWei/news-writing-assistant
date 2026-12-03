@@ -133,6 +133,8 @@
 | 项目是什么、怎么跑 | `agent_a_rebuild_v2/README.md`（30KB，最全） |
 | 当前的完整问题清单 | `agent_a_rebuild_v2/docs/2026-12-03-问题总清单.md` |
 | **提方案前必读** | `agent_a_rebuild_v2/docs/已否决方案.md`、`agent_a_rebuild_v2/docs/元规则.md` |
+| **摘要应该长什么样（5 条铁律 + 838 条语料分析）** | `agent_a_rebuild_v2/data/summary_spec/摘要生成规范.md` |
+| 信息点怎么抽 | `agent_a_rebuild_v2/docs/信息点抽取规范.md` |
 | 真症结的诊断过程 | `agent_a_rebuild_v2/docs/三方诊断对齐-真症结.md`、`docs/三方对齐-我的判断错了.md` |
 | 判断闸门的设计与裁决 | `agent_a_rebuild_v2/docs/判断闸门-两队裁决.md` 等 4 篇 |
 | 量化数据 | `agent_a_rebuild_v2/docs/2026-12-03-结构量化.md`（25KB）、`2026-12-03-评述判断量化.md`（17KB） |
