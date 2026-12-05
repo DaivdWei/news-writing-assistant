@@ -1,6 +1,6 @@
 # 新闻写作助手（agent_a_rebuild_v2）
 # 面向高校毕业生就业舆情简报的写作与摘要生成系统。
-# AI 读本仓库前请先读 AI_CONTEXT.md；提方案前必读 docs/已否决方案.md（22 条死路）。
+# AI 读本仓库前请先读 AI_CONTEXT.md；提方案前必读 docs/已否决方案.md（23 条死路）。
 
 > [AI 上下文入口](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/AI_CONTEXT.md)：项目是什么、卡在哪、请你回答的六个问题
 > [结构化事实](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/api/context.json)：19 个 API 端点、语料统计、11 项问题、96 篇文档索引、评测基线、11 条自我纠正
