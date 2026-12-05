@@ -14,6 +14,13 @@ agent_a_rebuild/
 # ===== 临时/调参目录 =====
 _tune_b_dump/
 
+# ===== 安全备份目录（清理/重构前的自动快照，不进版本管理）=====
+# 2026-12-05 清理时由脚本自动生成，含旧版源码副本与 examples_cache.json
+_safety_backup_*/
+**/_safety_backup_*/
+# 项目内的数据备份（按时间戳分目录）
+**/data/backup/
+
 # ===== 本机记忆日志（含本机用户名与绝对路径，不公开）=====
 .workbuddy/
 

@@ -7,6 +7,7 @@
 """
 import re
 import threading
+import logging
 from pathlib import Path
 from typing import Dict, List
 
@@ -17,6 +18,8 @@ from backend.config import (EXAMPLES_DIR, EXAMPLES_CACHE, REPORT_STYLE_FILE,
                     COMMENT_STYLE_FILE, CORPUS_FILE, is_qwen_available)
 from backend.generator import QwenClient
 from backend.stores import load_json, save_json
+
+logger = logging.getLogger(__name__)
 
 
 def _read_docx_text(path: Path) -> str:
@@ -49,7 +52,10 @@ def _split_entries(text: str) -> List[Dict]:
             continue
 
         # 提取来源标注：据 XX 报道/刊文/评述
-        src_m = re.search(r'据\s*([^，。：:]{1,30}?)\s*(?:' + '|'.join(SOURCE_LEAD_WORDS) + ')', body)
+        # 2026-12-05 修：原正则 `(?:A|B|C)` 没给备选组加捕获括号，
+        # 后面却调 src_m.group(2) → IndexError，这个函数其实一直是坏的。
+        # 因为有 examples_cache.json 兜底，从没被发现（只有点"重建范文"才会崩）。
+        src_m = re.search(r'据\s*([^，。：:]{1,30}?)\s*(' + '|'.join(SOURCE_LEAD_WORDS) + ')', body)
         if src_m:
             raw_src = src_m.group(1).strip()
             mark = src_m.group(2)
@@ -100,13 +106,46 @@ def extract_examples() -> Dict:
 
 def build_style_profiles(force: bool = False) -> Dict:
     """
-    为每类建立风格档案并缓存。有 Key 调用 LLM，否则用本地统计。
-    返回统计信息。
+    为每类建立风格档案并缓存。有 Key 调用 LLM，否则用本地统计。返回统计信息。
+
+    ═══════════════════════════════════════════════════════════════════
+    2026-12-05 改：原来只从 examples_cache.json（951 条）建风格档案，
+    而那 951 条**全部来自 data/examples/ 那 41 份 3 月的新格式简报**。
+
+    问题（用户点破）：「9/10/11 月填了近三个月的简报，风格档案里没有它们？」
+    —— 对，确实没有。语料库里 1503 条 9/10/11 月的条目**只进了 few-shot 检索池，
+    没进风格统计**。等于系统读的近三个月写法，只在"找相似范例"时用得上，
+    在"学你的用词/句长/句式"时一点没用上。
+
+    现在改成：**优先用全量语料库（corpus.json，3809 条，分媒体报道/评述）**；
+    语料库缺失时才回退到 examples_cache（951 条）。
+    ═══════════════════════════════════════════════════════════════════
     """
-    if not EXAMPLES_CACHE.exists():
-        extract_examples()
-    cache = load_json(EXAMPLES_CACHE, default={})
-    entries = cache.get('entries', [])
+    entries = []
+    source = ''
+
+    # 一级：全量语料库（覆盖 9/10/11 月等近期产出）
+    corpus = _load_corpus_cached()
+    corpus_entries = corpus.get('entries') if isinstance(corpus, dict) else None
+    if corpus_entries:
+        # 剔除乱码条目；风格统计只看摘要（那是编辑的最终写法）
+        entries = [dict(e,
+                        # 统一字段名，下游 analyze_writing_style 用 title/summary/article_type
+                        title=e.get('title', ''),
+                        summary=e.get('summary', ''),
+                        article_type=e.get('article_type', '报道类'))
+                   for e in corpus_entries
+                   if str(e.get('garbled', 'False')).lower() != 'true' and e.get('summary')]
+        source = 'corpus'
+
+    # 二级：回退到 41 份范文提取的 951 条
+    if not entries:
+        if not EXAMPLES_CACHE.exists():
+            extract_examples()
+        cache = load_json(EXAMPLES_CACHE, default={})
+        entries = cache.get('entries', [])
+        source = 'examples_cache'
+
     report = [e for e in entries if e['article_type'] == '报道类']
     comment = [e for e in entries if e['article_type'] == '评述类']
 
@@ -115,18 +154,36 @@ def build_style_profiles(force: bool = False) -> Dict:
     need_report = force or not REPORT_STYLE_FILE.exists()
     need_comment = force or not COMMENT_STYLE_FILE.exists()
 
+    # ⚠️ 2026-12-05 实测：连续两次 analyze_writing_style 时，第二次非常容易返回空
+    # （百炼侧限流，两次调用间隔太短）。原代码在这里不重试、也不报错，
+    # 结果就是 comment_style.analysis 静默变成空字符串 —— 评述类从此没有风格指导。
+    # 处理：每次之间 sleep 6 秒；空了再重试一次；仍失败就保留旧档案不动（不覆盖成空）。
+    import time as _time
+
+    def _build_with_retry(_examples, _label, _file, _old_file):
+        for _attempt in range(2):
+            _text = client.analyze_writing_style(_examples, _label)
+            if (_text or '').strip():
+                save_json(_file, {"label": _label, "count": len(_examples),
+                                  "analysis": _text, "samples": _examples[:20],
+                                  "source": source})
+                return _text
+            logger.warning("[风格档案] %s 第 %d 次返回空，稍后重试", _label, _attempt + 1)
+            _time.sleep(6)
+        # 两次都空：保留旧档案，绝不写空覆盖
+        logger.error("[风格档案] %s 两次均失败，保留旧档案不动", _label)
+        return None
+
     if need_report:
-        rep_text = client.analyze_writing_style(report, "报道类")
-        save_json(REPORT_STYLE_FILE, {"label": "报道类", "count": len(report),
-                                      "analysis": rep_text, "samples": report[:20]})
+        _build_with_retry(report, "报道类", REPORT_STYLE_FILE, None)
+        _time.sleep(6)          # 与下一次调用拉开间隔，避免限流
     if need_comment:
-        com_text = client.analyze_writing_style(comment, "评述类")
-        save_json(COMMENT_STYLE_FILE, {"label": "评述类", "count": len(comment),
-                                       "analysis": com_text, "samples": comment[:20]})
+        _build_with_retry(comment, "评述类", COMMENT_STYLE_FILE, None)
 
     return {
         "report_count": len(report),
         "comment_count": len(comment),
+        "source": source,
         "qwen_available": not client.template_mode,
         "report_built": need_report,
         "comment_built": need_comment,

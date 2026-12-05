@@ -47,18 +47,12 @@ _load_dotenv()
 
 # ===== 数据目录 =====
 DATA_DIR = BASE_DIR / "data"
-# 范文目录：优先使用本项目自带的 data/examples（已随系统复制 41 份 docx），
-# 若本地为空且老站路径仍存在，则可选回退到老站（仅作兼容，非必需依赖）。
+# 范文目录：**只认本项目自带的 data/examples**（41 份 docx）。
+# 2026-12-05 改：原来还带一条"本地为空就回退到 D:/灵码/news_summary_system2.0/examples"，
+# 用户指出「依赖一个系统外的东西也太神了」——那条外站依赖已彻底移除，
+# 灵码老站也不再用（其 41 份 docx 与本项目原文件 MD5 全同，已复制回 data/examples）。
 _LOCAL_EXAMPLES = DATA_DIR / "examples"
-# 老站范文目录：优先读取可选环境变量 LEGACY_EXAMPLES_DIR，缺省回退到原硬编码路径。
-# 若对应路径不存在，下方仍走「不存在则跳过」的安全逻辑，不依赖老站。
-_LEGACY_EXAMPLES = Path(os.getenv("LEGACY_EXAMPLES_DIR", r"D:/灵码/news_summary_system2.0/examples"))
-if _LOCAL_EXAMPLES.exists() and any(_LOCAL_EXAMPLES.glob("*.docx")):
-    EXAMPLES_DIR = _LOCAL_EXAMPLES
-elif _LEGACY_EXAMPLES.exists():
-    EXAMPLES_DIR = _LEGACY_EXAMPLES
-else:
-    EXAMPLES_DIR = _LOCAL_EXAMPLES              # 范文 docx 存放处
+EXAMPLES_DIR = _LOCAL_EXAMPLES
 CACHE_DIR = DATA_DIR / "cache"                 # 风格档案 / 反馈历史 JSON 缓存
 OUTPUT_DIR = DATA_DIR / "output"               # 生成的 docx 简报
 FORMAT_EXAMPLES_DIR = DATA_DIR / "format_examples"   # 报告「固定格式」样例（括号/字体/换行），与行文逻辑范文区分

@@ -228,11 +228,17 @@ def test_normalize_source_coverage_over_95pct():
 # 教训：测试必须覆盖"改代码时会被连带删掉的成员"，不能只覆盖业务主路径。
 
 def test_topic_consistency_detects_zero_hit():
-    """主旨一致性：0 锚点命中 → 硬判漂移（这是"事实"，可以硬判）。"""
+    """主旨一致性闸门**已停用**（2026-12-05），永远返回 False。
+
+    原测试断言"0 锚点命中 → 判漂移"，但实测这个判据是错的：
+    锚点 62% 是纯数字，编辑标准摘要 11% 被判"串用他文主旨"，
+    v3-13 标题本身写着"产教融合共同体"却报"原文未涉及产教融合"。
+    现在这条测试守的是**停用状态**——防止有人"顺手恢复"它。
+    """
     from backend.generator import QwenClient as Q
     bad, why = Q._check_topic_consistency('据某报报道，某地举办篮球赛。', ['职业教育', '产教融合'])
-    assert bad is True, '锚点全不沾却没判漂移'
-    assert '0/' in why
+    assert bad is False, '主旨闸门应已停用，却仍在报漂移'
+    assert why == '', '停用后不应返回任何理由'
 
 
 def test_topic_consistency_allows_partial():
@@ -244,10 +250,14 @@ def test_topic_consistency_allows_partial():
 
 
 def test_topic_consistency_flags_cross_topic():
-    """主旨一致性：出现原文没有的范文主题 → 判串文。"""
+    """主旨一致性闸门**已停用**：即使正文写满"职业教育"也不该报串文。
+
+    原来的误判正是这样产生的——v4h-16 标题就是「建好更要用好国家产教融合创新平台」，
+    闸门却报"原文未涉及产教融合"。这条测试守"停用状态"。
+    """
     from backend.generator import QwenClient as Q
     bad, _ = Q._check_topic_consistency('某地建设技能型大学，推动职业教育发展。', [])
-    assert bad is True, '串文主题没被拦'
+    assert bad is False, '主旨闸门应已停用，却仍判串文'
 
 
 def test_viewpoint_verb_negative_lookahead():
@@ -265,10 +275,19 @@ def test_viewpoint_verb_detects_claim():
 
 
 def test_comment_viewpoint_zero_claim_is_bad():
-    """评述类零论断 → 硬判（事实判定）。"""
+    """观点缺失闸门**已停用**（2026-12-05），永远返回 False。
+
+    原测试断言"零论断 → 硬判 bad"，但实测这个判据不成立：
+    19 条命中只有 1 条是真的，论断换个说法（「更是」「透支」「不是…而是」）
+    就落在动词表外；连编辑标准摘要都有 3 条被判"无观点"。
+
+    现在守的是**停用状态**。真正管这件事的是审稿的第四问（反向核对）：
+    「原文作者的核心论断在这条摘要里出现了吗」——那个测试在 test_review.py。
+    """
     from backend.generator import QwenClient as Q
     s = '据某报报道，某地举办招聘会。现场提供岗位3000个。参会学生超万人。'
-    assert Q._check_comment_viewpoint(s, 't', '评述类')[0] is True
+    assert Q._check_comment_viewpoint(s, 't', '评述类')[0] is False, \
+        '观点闸门应已停用，却仍判缺失'
 
 
 def test_comment_viewpoint_tail_only_is_hint_not_gate():

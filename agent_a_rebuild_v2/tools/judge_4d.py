@@ -223,6 +223,63 @@ def _is_pure_plan(s: str) -> bool:
     return bool(_PURE_PLAN_RE.search(s))
 
 
+def _is_process_listing(s: str) -> bool:
+    """过程/环节罗列句——不是实质信息，系统不写是对的（2026-12-04）。
+
+    ## 为什么要单独判这一类
+    精简定义（docs/2026-12-04-精简的严格定义.md）明确：报道类要删「过程描写」和
+    「服务性内容」。但旧判据只认"纯官话"（去掉套话后什么都不剩），
+    这类句子里有"导师答疑""岗位推介"等具体词，所以被判成"有实质"→ 算成漏写。
+
+    实测 v4-010：
+      编辑「活动通过导师答疑、岗位推介、就业宣讲等环节帮助同学们了解新兴产业、
+            拓宽就业视野，促进高质量充分就业」
+      系统没写 → 旧判据算"漏了一句实质信息"
+    **但这句讲的是"办了什么环节"，不是规模、不是结果、不是判断。编辑真想要的是
+      "170 余家单位提供逾 4000 个岗位"那句数字。** 系统不写它是对的。
+
+    ## 判据
+    含「通过/围绕…等环节/方式/形式」+ 三个以上顿号并列 + 无数字 → 判为过程罗列。
+    必须同时满足三条，避免误伤"通过 X 实现 Y"这种有实质的句式。
+    """
+    if re.search(r'\d', s):
+        return False          # 有数字 = 有规模信息，不算纯过程
+    if not re.search(r'(?:通过|围绕|依托|借助|采取)[^。]{4,40}?(?:环节|方式|形式|活动|举措)', s):
+        return False
+    if s.count('、') < 2:
+        return False          # 并列不足 3 项，不是罗列
+    # 有明确成效/规模词的不算（"帮助 3000 人就业"这类要留）
+    if re.search(r'(?:人次|人数|万人|余家|余个|覆盖|实现就业|达成意向)', s):
+        return False
+    return True
+
+
+def _is_slogan_listing(s: str) -> bool:
+    """"以更大力度落实A、扩大B、推进C、完善D…"这类政策口号排比（2026-12-04）。
+
+    实测 v4-007：
+      编辑「湖南省将以更大力度落实就业政策，扩大就业容量，推进青年创业，
+            完善就业政策，抓好创业培训，优化就业环境，建好孵化基地」
+      系统概括成「将落实就业政策、扩大容量」→ 旧判据算漏。
+
+    这类句子的特征是**动词+名词的排比**，没有任何具体指标、机构、时间。
+    它属于"表态要做什么"，不是"做了什么"。编辑写它是版面习惯，
+    系统压缩掉不算丢信息。
+
+    判据：三个以上「动词+4~8字名词」的短分句串联 + 无数字 + 无机构名。
+    """
+    if re.search(r'\d', s):
+        return False
+    # 按逗号切，看有多少个"动词开头"的分句
+    parts = [p.strip() for p in re.split(r'[，、]', s) if p.strip()]
+    if len(parts) < 4:
+        return False
+    _VERB = r'^(?:更大力度|进一步|持续|不断|着力|大力|加快|深入|扎实)?' \
+            r'(?:落实|扩大|推进|完善|抓好|优化|建好|构建|健全|强化|提升|推动|深化|加强|支持|促进|打造|培育)'
+    verb_parts = sum(1 for p in parts if re.match(_VERB, p))
+    return verb_parts >= 4      # 至少 4 个排比分句才算口号排比
+
+
 def _is_pure_official(s: str) -> bool:
     """判断一句话是否「纯官话」——去掉套话后不剩实质内容。
 
@@ -238,6 +295,12 @@ def _is_pure_official(s: str) -> bool:
         return True
     # 无主语措施句（政策行文）：同上
     if _is_bare_measure(s):
+        return True
+    # 过程/环节罗列（2026-12-04）：讲"办了哪些环节"，不是规模/结果/判断
+    if _is_process_listing(s):
+        return True
+    # 政策口号排比（2026-12-04）："更大力度落实A、扩大B、推进C…"，无指标无机构
+    if _is_slogan_listing(s):
         return True
     if not _OFFICIAL_RE.search(s):
         return False
@@ -397,6 +460,15 @@ def score_factuality(gen: str, content: str) -> Dict:
         if n in ('专家', '负责人', '学者', '官员', '人士', '作者', '文章', '报告',
                  '帮扶上', '同时', '此外', '另外', '其中', '对此'):
             continue
+        # 2026-12-04 修：正则会把「…访谈中表示」「…节目中表示」捕成「访谈中」「节目中」。
+        # 实测 v4-029：系统写「在…圆桌会访谈中表示」，被判成人名「访谈中」是编造，
+        # 真实度从 1.00 掉到 0.75——**这是误判，原文写的是「访谈节目中表示」，只是省略了"节目"**。
+        # 判据：以方位/时间/处所虚词结尾的，不是人名（中/上/下/后/前/时/期/间/内/外/里）。
+        if n[-1] in '中上下后前时期间内外里':
+            continue
+        # 含"访谈/节目/会议/座谈/发布/直播/论坛/大会"等场景词的，是场景不是人
+        if re.search(r'(?:访谈|节目|会议|座谈|发布|直播|论坛|大会|现场|活动|仪式|通气)', n):
+            continue
         if n not in content:
             bad_names.append(n)
 
@@ -455,6 +527,11 @@ def main():
     ap.add_argument('--out', default='', help='输出 json 路径')
     ap.add_argument('--only-clean', action='store_true',
                     help='只用无 gold_defect 的样本')
+    ap.add_argument('--include-multi-source', action='store_true',
+                    help='默认跳过 multi_source=(true) 的样本。'
+                         '为什么：多源合并是编辑后期整合的，系统只会遇到单源稿，'
+                         '拿多源 gold 去评分等于要求系统写出它根本没拿到的第二条新闻（假问题）。'
+                         '难例集的小样本保留这些条目以便查阅，但评测时默认不计分。')
     args = ap.parse_args()
 
     base = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -466,13 +543,21 @@ def main():
     G = {x['id']: x for x in json.load(open(gen_path, encoding='utf-8'))}
 
     rows = []
+    n_multi_skipped = 0
     for i, g in G.items():
         if i not in S:
             continue
         if args.only_clean and S[i].get('gold_defect'):
             continue
+        # 默认跳过多源合并稿：system 只会遇到单源稿（2026-12-04 用户裁定）
+        if S[i].get('multi_source') and not args.include_multi_source:
+            n_multi_skipped += 1
+            continue
         item = S[i]
         rows.append(evaluate_item(item, g.get('gen') or ''))
+
+    if n_multi_skipped:
+        print(f'（跳过 {n_multi_skipped} 条多源合并稿；加 --include-multi-source 可纳入）')
 
     if not rows:
         print('无有效样本')

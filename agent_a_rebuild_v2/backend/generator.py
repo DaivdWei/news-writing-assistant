@@ -47,6 +47,95 @@ def _use_slim_prompt() -> bool:
     import os
     return os.environ.get('SLIM_PROMPT', '1') not in ('0', 'false', 'False', '')
 
+
+def _claim_first_enabled() -> bool:
+    """是否启用「先形成一句话判断」（2026-12-04）。
+
+    默认启用。设 CLAIM_FIRST=0 可回退到直接生成的旧路径。
+    依据：实测模型有能力一句话说清重点（v4-051「培养与需求脱节」、
+    v4-055「AI未减少需求，而是重构技能门槛」），但直接要求"精简"时它只会按顺序挑信息，
+    写成一串并列的数字。加这一步只多一次极短调用（约 0.02 元/条）。
+    """
+    import os
+    return os.environ.get('CLAIM_FIRST', '1') not in ('0', 'false', 'False', '')
+
+
+def _review_enabled() -> bool:
+    """是否启用「审稿」环节（2026-12-04 起**默认开启**）。
+
+    ## 放置位置（决定性，别挪回去）
+    **必须在九道机械闸门之后、_post_process 之前。**
+    原来放在闸门之前，闸门一旦触发"重写整篇"就把审稿成果冲掉——
+    实测 v4-073：审稿已把「价值不在赚钱」改成「不只在赚钱，更在于」，
+    闸门重写后又变回「不在赚钱」。调序后 5/5 全改对。
+
+    ## 设计三原则（每条都有实测依据）
+    1. **只审不改**：审稿只输出问题清单，不重写全文。
+       让改稿模型"拿一段议论文重写"，它会重写整篇并丢掉原稿判断框架
+       （v4-055 判断被削平、数字堆回来）。
+    2. **清单要短**：600~800 字的议论文会让改稿模型抓不住重点。
+       改成结构化清单（位置/问题/改成），约 126 字，改稿能直接照做。
+    3. **必须全改**：明确"每一条都必须改到"，不是只改第一条。
+
+    ## 开关
+    默认开。`REVIEW=0` 关闭（做无审稿对照实验时用）。
+    `REVIEW_FIX=0` 只出清单不改稿（排查审稿意见质量时用）。
+    """
+    import os
+    return os.environ.get('REVIEW', '1') not in ('0', 'false', 'False', '')
+
+
+def _review_fix_enabled() -> bool:
+    """是否让审稿意见直接落到稿子上（2026-12-04 起默认开启）。
+
+    定点修改带一道保险：修改后字数与原稿偏离超过 35% 视为重写，丢弃修改。
+    """
+    import os
+    return os.environ.get('REVIEW_FIX', '1') not in ('0', 'false', 'False', '')
+
+
+def _trim_enabled() -> bool:
+    """是否让 Agent 做「取舍精简」（2026-12-05 加，默认开启）。
+
+    为什么单独一个开关（用户 2026-12-05 点破）：
+    **「取舍/文风问题应该是 Agent 能管的呀。」**
+    我之前把元规则三「规则治不了取舍」误推成"取舍解决不了"，
+    实际上它说的是"**规则**治不了"——判断交给 Agent 正是它该干的事。
+
+    这一步在前三步（查依据/查观点）之后，第一次问"该留什么"。
+    实测效果：把读者看不懂的缩写词（"1131"）解释清楚，
+    删掉读者用不上的政策术语（"岗位需求+技能培训+技能评价+就业服务"）。
+
+    关掉：TRIM=0
+    """
+    import os
+    return os.environ.get('TRIM', '1') not in ('0', 'false', 'False', '')
+
+
+def _reader_view_enabled() -> bool:
+    """是否在生成前先做「读者视角的取舍清单」（2026-12-05 加，默认开启）。
+
+    和 `_trim_enabled` 的区别：
+    · `_trim_enabled` 是**生成后**做取舍（在已有摘要里挑）
+    · 本开关是**生成前**做取舍（先定"哪些该写、哪些不写"，再动笔）
+
+    为什么需要生成前这一道（实测 f2 京东家政）：
+    模型认为原文讲了 6 件事，其中 5 件都"能说成"在支撑落点，于是全写了。
+    编辑只写了 2 件。根子是判据错了——不该问"支不支持落点"，该问
+    **"读者判断'这事有多大'需不需要知道"**。
+
+    换成这个问法后，模型砍到 139 字，砍掉的 9 类理由全部成立。
+
+    关掉：READER_VIEW=0
+    """
+    import os
+    # 2026-12-05 实测反馈：默认改为关闭。
+    # 原因：把"取舍清单"塞进提示词，模型生成时并不遵守——
+    # f2 京东家政的清单里明明写了"AI识别不要写"，生成的稿子里"AI识别操作流程"照样出现。
+    # 结论：**在提示词里提醒"别写什么"是无效的**，因为生成时模型顺着原文走，
+    # 3500 字提示词里那一段的约束力被稀释。真正有效的是生成后重写（见 ④ 取舍精简）。
+    return os.environ.get('READER_VIEW', '0') not in ('0', 'false', 'False', '')
+
 # 电子报/报纸类媒体名集合（用于「刊文」格式判断，如经济日报）
 _EPAPER_NAMES = set(EPAPER_DOMAINS.values())
 
@@ -305,26 +394,16 @@ _STANDING_RULES = [
     "「首页|导航|电脑版」这类网页导航残片。这些是排版痕迹，不是新闻内容。",
 ]
 
-# 套话/主旨漂移固定检测词（命中且原文未出现 → 判为编造，触发纠错重生成）
-_CLICHE_PATTERNS = [
-    '高质量就业', '提供就业机会', '提供了更多就业机会', '注入新活力',
-    '具有重要意义', '提供有力支撑', '引发广泛关注', '备受瞩目',
-    # 增补：自由发挥类宏观表述（原文通常不会直接出现）
-    '青年群体就业', '青年就业', '科技革命', '产业变革',
-    '就业提质扩容', '高质量发展推动就业', '不容忽视', '尤为关键',
-]
-
-# 自由发挥「呼吁/对策句式」正则（命中且原文未出现 → 判为编造）
-# 覆盖「指令性/呼吁性动词 + 宏观主题」，如「应重点关注XX」「应对XX挑战」「把XX作为优先目标」
-_FREE_FAB_PATTERNS = [
-    r'应(重点)?关注',
-    r'应对.{0,10}(带来)?.{0,10}挑战',
-    r'把.{0,15}作为优先目标',
-    r'青年群体.{0,6}(就业|就业问题)',
-    r'就业提质扩容',
-    r'高质量发展推动就业',
-]
-
+# ── 套话词表 / 自由发挥正则：2026-12-05 删除（第 1 步）──
+# 依据（红蓝辩论 + 实测）：
+#   ① 16 词里 5 个是**议题词或正常词**：「高质量就业」「青年就业」「青年群体就业」
+#      是"这篇文章讲什么"，天然会出现在摘要里；「科技革命」「产业变革」是正常词；
+#   ② 实测 3 条命中 3 条误报：v3-18「开发青年就业见习岗位4700个」是事实句被判套话，
+#      v4-105「青年就业焦虑」这五个字就在原文标题里；
+#   ③ `_FREE_FAB_PATTERNS` 6 条里 3 条从未触发，唯一命中的 v3-27 是原文政策事实；
+#   ④ 它想解决的"写了原文没有的套话"，审稿的逐句对质（问"原文哪一句支持"）已覆盖且更准。
+#   ⑤ 蓝队实测：这两个词表本来就没进过提示词（_build_slim_prompt 缺 style_analysis 参数）。
+# ⚠️ `_detect_cliche_drift()` 保留为永远返回 False（3 处调用点，删函数有全批降级风险）。
 # 栏目前缀固定清单（标题中常见的「栏目/署名」前缀，须剥除以还原真实标题）。
 # 用固定清单而非宽正则，避免误伤正常含「：」的标题（如「教育部：推动…」）。
 _COLUMN_PREFIXES = (
@@ -473,15 +552,38 @@ class QwenClient:
         """
         分析一类范文的写作风格。有 Key 时调用 LLM；无 Key 时返回启发式风格说明文本。
         examples: [{title, summary, source}]
+
+        2026-12-05 修：原来直接取 `examples[:40]`。
+        改成读全量语料（3062 条）后，这个切片只拿到最早的 40 条
+        ——实测全是「10月10日(1).docx」那一天里的条目，
+        模型看到的是同一天的措辞习惯，却要它总结三个月的风格。
+        现在改为**跨来源均匀采样**：按 file 分组后轮流取，保证样本覆盖不同日期。
         """
         if self.template_mode:
             return self._heuristic_style_text(examples, label)
+
+        # 跨来源均匀采样：每个文件轮流抽 1 条，直到凑够 40 条
+        pools = {}
+        for ex in examples:
+            key = ex.get('file') or ex.get('source') or '_'
+            pools.setdefault(key, []).append(ex)
+        picked, order = [], sorted(pools.keys())
+        idx = 0
+        while len(picked) < 40 and any(pools[k] for k in order):
+            k = order[idx % len(order)]
+            if pools[k]:
+                picked.append(pools[k].pop(0))
+            idx += 1
+            if idx > 4000:      # 防御：万一全是空池
+                break
+        if len(picked) < 40:    # 兜底：没 file 字段时退回顺序前 40
+            picked = (picked + examples)[:40]
 
         base_prompt = f"""请分析以下「{label}」范文的行文风格与标题格式规律，输出一段结构化中文报告，
 重点总结：标题格式（【XX：事件】还是【XX刊文/评述：观点】）、段落结构、语言风格、
 字数规律、来源表述方式。以下是范文：\n\n"""
         body = ""
-        for i, ex in enumerate(examples[:40], 1):
+        for i, ex in enumerate(picked, 1):
             body += f"---范文{i}---\n【标题】{ex.get('title','')}\n【正文】{ex.get('summary','')[:400]}\n"
         try:
             r = self._chat([{"role": "user", "content": base_prompt + body}], timeout=60)
@@ -631,7 +733,9 @@ class QwenClient:
     @staticmethod
     def _build_slim_prompt(material: str, news_source: str, article_type: str,
                            max_length: int, article_title: str = "",
-                           raw_content: str = "", is_points: bool = False) -> str:
+                           raw_content: str = "", is_points: bool = False,
+                           core_claim: str = "", trim_hint: str = "",
+                           target_length: str = "") -> str:
         """精简提示词：约 1500 字，只保留最能决定质量的那几条。
 
         设计依据（2026-12-02 实测）：
@@ -640,6 +744,9 @@ class QwenClient:
         - 22 篇 A/B：精简版 14 改善 / 6 持平 / 2 判据偏差。
         - 典型改善 1202-25：基线抄了「李小娟、曹松林、李小龙、刘振强」四个领导名字，
           漏掉「政企校联动、赛训一体、助农赋能的育人机制」；精简版两句都写对。
+
+        core_claim（2026-12-04）：先用一次轻量调用问出的"一句话判断"。
+        传了就把它写成摘要骨架；空字符串则按原路径（不注入）。
         """
         is_comment = (article_type == '评述类')
         # 来源表述
@@ -654,7 +761,38 @@ class QwenClient:
         else:
             lead = f'据{src}报道，' if src else '据媒体报道，'
 
-        core = """
+        core = ""
+        # ── 一句话重点（2026-12-04）：传了就放在最前面，作为整篇的骨架 ──
+        # 放在最前而不是某一条规则里，是因为它不是"要求"，是"你已经读懂了什么"。
+        # 模型看到自己得出的重点，后面写的就都是支撑它的事实，不会再按顺序挑信息。
+        # 报道类/评述类说法不同：报道类是"概括"，评述类才是"判断"。
+        if core_claim:
+            _label = '核心判断' if is_comment else '最重要的一件事'
+            core += (f"\n**你读完这篇稿子，{_label}是：{core_claim}**\n")
+            if is_comment:
+                core += ("这个判断就是摘要的骨架。用原文里的事实支撑它，但**不要改它、不要另起一句结论**。\n"
+                         "遇到成对的数字，合成一句话说结果，不要只把倍数和绝对数并列摆出来。\n")
+            else:
+                core += ("这句话就是摘要的骨架。**用原文里的事实支撑它，不要加原文没有的评论**"
+                         "（不要写成「破解求职难」「打通全链条」这类定性）。\n"
+                         "遇到成对的数字（如「A 是在校生的 4.5 倍」「B 是 5.7 倍」），"
+                         "合成一句话说结果，不要只把倍数和绝对数并列摆出来。\n")
+            core += ("⚠️ **下方「首句写事实」那条，在跟这句冲突时要让步**：\n"
+                     "　 如果这句话能直接写成一句可核对的话（含数据/谁做了什么），就把它放首句；\n"
+                     "　 如果它偏概括，就**先用一句原文事实引出它，"
+                     "紧接着第二句把它说出来**——不要因为「首句必须写事实」就把它丢掉。\n")
+
+        # ── 取舍清单（2026-12-05）：哪些必须写、哪些一律不写 ──
+        # 这一段不是"规则"，是**一个已经做完判断的人给出的取舍结果**。
+        # 模型看到它，就不用自己再纠结"这条细节要不要写"——
+        # 而它的纠结正是"把细节当内容"的根源（实测 f2 京东家政：6 件事写了 5 件，编辑只写 2 件）。
+        if trim_hint:
+            core += ("\n**动笔前先看这个取舍清单**（这是按「读者需不需要知道」筛过的）：\n"
+                     + trim_hint + "\n"
+                     "　 标在「不要写」里的内容，**写得再具体也不要写**——"
+                     "它不改变读者对这件事的判断，写进去只占字数。\n")
+
+        core += """
 **首句写这条新闻最重要的一件事**——编辑和"原文缩写"最根本的区别。
 读完原文先决定：**如果只能留一件事，留哪件？** 把它放在第一句，写成可核对的事实（谁做了什么／什么数据／什么政策名／什么矛盾）。
 ⛔ 首句不许是空壳评价："XX标志着…""XX体现了…""这说明了…""这暴露了…"——删掉壳以后什么都没有。
@@ -666,12 +804,35 @@ class QwenClient:
 1. **这件事是什么**：谁、什么时候、做了什么的**核心事实**（一句话说完）。⛔ 不写过程：不写"先…随后…接着…最终"，不写案件侦办步骤、不写会议流程、不写走访经过。
 2. **关键做法或机制**：**用原文里的叫法**（如"政企校联动、赛训一体"），不许概括成"建立了机制"。并列做法最多留 2 条。
    ⛔ **不写岗位职责/业务范围**：新设了什么岗位、这个岗位"协助开展A、B、C，重点服务某类人"——编辑不写（1500 条真实日报里这类只有 13 处）。岗位新闻只写：设了多少个、给谁、解决什么问题。
+   ⚠️ **原文的小标题是"标签"，不是内容**（2026-12-04 补回：精简版漏了这条，导致模型一直抄小标题）。
+   这类稿常这样排版：先一句概括主题的短句，紧接着一句具体做法。例如原文写：
+   　「规范算法劳动规则，提升透明度和公平性。围绕任务分配、绩效考核、劳动报酬等环节，落实算法取中原则，
+   　明确用工主体的解释义务，赋予工会监督和政府算法合理性审查权限。」
+   **第一句是标签，第二句才是信息。摘要要写第二句里的具体做法，不是第一句的概括。**
+   只抄「规范算法劳动规则」而丢掉「算法取中原则、工会监督权、审查权限」，读者只知道"要规范"、不知道"怎么规范"，等于没写。
+   判断方法：某句话后面紧跟了具体展开（"围绕…""通过…""明确…""赋予…"），那这句就是标签，要往下取。
+   ⚠️ **但如果原文分成好几个小标题，每个小标题下的内容都要覆盖一句**（2026-12-04 补，实测 14/20 稿是这种结构）。
+   典型形态：一篇稿子分「抢抓秋招黄金期」「聚焦产业需求」「跨区域联动」三个小标题，各讲一件事。
+   编辑的做法是**每个小标题各写半句**，不是只把第一个小标题的内容展开写透。
+   ⛔ 只写第一个小标题、后面几个整段跳过 = 漏。宁可每个小标题各写 30~40 字。
 3. **谁表了什么态（选填，多数不写）**：真实日报报道类只有 11% 写人物表态。**只有表态本身就是新闻才写**（专家给出判断或方法）；"负责人介绍情况""专家补充背景"一律不写。要写就写具体人名，⛔ 不写"负责人介绍""专家表示"。
 
-**句数：比编辑多一句就是多**（2026-12-03 主集 120 篇实测，这是最稳的差距）：
-- 编辑报道类通常 **3 句**（171 字），系统写 **4 句**（218 字）；评述类编辑 **4 句**（198 字），系统 **5 句**（265 字）。
+**⚠️ 报道类的任务就是「精简」，不是「提炼观点」**（2026-12-04 定，2274 条语料实证）：
+编辑的报道类摘要 **95% 一句判断都没有**。所以：
+- ⛔ 不写"这说明""折射出""意味着""关键在于"这类归纳句——那是评述类的事。
+- 你的活是把原文**压到 1/6**，不是把它读出个道理来。
+- **留什么、删什么，看下面这两组（实证口径，不是我的偏好）**：
+  · **留**：谁办、依据什么文件、办多大规模（组织链条＋政策文件名＋规模数据）；核心事实；承载结论的 **2~3 个**数字；做法名称用原文叫法。
+  · **删**：政策目的与动员语（"为深入贯彻…""全力促进…"）；行动指引（"可提前了解…""欢迎参加…"）；过程与场景；岗位职责；程式化表态（"负责人介绍""有效促进了…"）；收尾套话（"下一步将…""奋力书写…答卷"）。
+- 实测提醒：编辑留的常常是**官方口径**（谁主办、什么文件、多少场次覆盖多少人），删的是**服务性内容**（怎么报名、哪天截止、具体哪家）。别把这两者写反。
+
+**句数：比编辑多一句就是多**（主集 120 篇实测，这是最稳的差距）：
+- 编辑报道类通常 **3 句**、评述类 **4 句**；系统习惯各多写一句。
 - **单句长度两边几乎一样（54~57 字），差的完全是"多出来的那一句"。**
 - 所以定稿前数一遍句号：**报道类超过 3 句、评述类超过 4 句，就删掉最不重要的那一句**（通常是"下一步计划""配套举措""补充背景"）。
+- ⚠️ **两个例外，不算超**（2026-12-05 修：原规则与"多小标题"条款互斥，把 70% 的稿子逼成违规）：
+  　① 原文分了 3 个以上小标题的，**每个小标题各一句**，可以到 4~5 句；
+  　② 字数区间是硬要求时，**宁可多一句把字数写够**，也不要为凑句数而信息不足。
 - 宁可 3 句写实，不要 4 句里有一句是凑的——多那一句会挤掉编辑更想要的信息。
 
 ⛔ **并列同类事物一律合并**（最常犯的毛病）。判据只有一条——**结论是否相同**：
@@ -717,9 +878,18 @@ class QwenClient:
         #      收紧数字上限会砍掉内容而不改善完整度，属于凭直觉改规则。
         # 保留一条基于语料事实的弱提示（不做硬上限）：
         if is_comment:
+            # 2026-12-05 补：这两条原本写在 _STANDING_RULES 里，但 _build_slim_prompt
+            # 的签名没有 style_analysis，_STANDING_RULES 从来没进过提示词（蓝队实测确认）。
+            # 它们是评述类最要紧的两条，补在这里。
             core += """
 **数字可省**：评论是观点文章，语料里评述类编辑的摘要**中位不含数字**。
-数字只在能支撑论点时才写，不要为了"有据可查"而堆数字。"""
+数字只在能支撑论点时才写，不要为了"有据可查"而堆数字。
+
+**这条是观点文章，必须有观点**：要写出作者/栏目的核心判断是什么——不是"发生了什么"，
+而是"作者认为这件事意味着什么、该往哪儿走"。通篇只转述事实、不表态，就不是评述。
+
+**但观点必须是原文本来就有的**：作者的判断要能在原文找到对应表述，不能自己拔高、
+不能替作者下他没下的结论。原文没说的"意义/价值/作用"，一句都不要加。"""
         if not is_comment:
             core += """- ❌ 替作者下结论、发议论 → 报道类只客观转述，可以写"某某认为/表示"，不写"应当""亟需"
 """
@@ -729,11 +899,26 @@ class QwenClient:
         # 原来的 _soft_cap = max(h*1.4, 340) 给到 340 字，是编辑 P90 的 1.8 倍，
         # 提示词里还写着"编辑实际最长写到 600 字左右"——qwen4-max 照着这句在写，
         # 30 篇里 20 篇超 hi 线。上限收到 1.25 倍。
-        _soft_cap = max(int(max_length * 1.25), 240)
+        # 2026-12-05 修（提示词工程师定位）：原来只传 max_length(=hi=P75) 进提示词，
+        # target(=P50) 被丢弃 → 提示词让模型按 P75 写、还允许 +25%，
+        # 这是"系统整体比编辑长"最直接的来源。现在改成 P50 为正文目标、P75 为上限。
+        _tgt_num = 0
+        _m_tgt = __import__('re').search(r'(\d+)', target_length or '')
+        if _m_tgt:
+            _tgt_num = int(_m_tgt.group(1))
+        if _tgt_num and _tgt_num < max_length:
+            # 正文目标=P50，上限=P75（与 _check_length_overflow 的 hi 对齐，
+            # 避免"照提示词写就超闸门"白白多跑一次重写）
+            _target_str = f"约 {_tgt_num} 字"
+            _cap_str = f"{max_length} 字"
+        else:
+            # 没拿到 P50（老调用路径/外部直调）→ 退回旧口径，只给一个上限
+            _target_str = f"约 {max_length} 字"
+            _cap_str = f"{max(int(max_length * 1.25), 240)} 字"
         tail = f"""
 **格式与篇幅**：
 - 一段式，不换行，不要小标题
-- 篇幅 **{max_length} 字**，最多不超过 {_soft_cap} 字
+- 篇幅**{_target_str}**（编辑的真实中位数），**最多不超过 {_cap_str}**
 - 写不下就砍次要信息，**不要靠加长来解决"说不清"**
 - 不写门牌号、地址清单、出席人员名单、程序性流程
 
@@ -1414,8 +1599,10 @@ class QwenClient:
                       f"本条只超出 {_excess} 字，删 1~2 句就够，不要整段重写。\n"
                       + _bound +
                       f"请按下面的**顺序**删（不是「收紧」，是**整句删掉**）：\n"
-                      f"① 先删末句里出现「下一步/将/要求/须/应当/表示/认为/专家/负责人」的句子——"
-                      f"这类收尾句编辑一律不写；\n"
+                      f"① 先删**纯程序性收尾句**——整句只是「下一步将…」「会议结束」「案件正在办理」"
+                      f"这类**不含任何判断和事实**的句子；\n"
+                      f"　 ⚠️ **不要删含价值判断/政策主张的末句**（「应当」「须」后面跟着的是"
+                      f"作者的判断或政策要求时，那是要留的落点），只删只讲下一步动作、没有内容的。\n"
                       f"② 再删执行参数句：含「每月/每年/最长/不超过/按…核发/比例/时长/标准/另外」的句子"
                       f"——岗位怎么运转、补贴怎么算，编辑不写；\n"
                       f"③ 同一句里已经有规模数字（多少岗位/多少人/多少万元）时，删掉其余的行情数字"
@@ -1481,32 +1668,31 @@ class QwenClient:
 
     @staticmethod
     def _check_topic_consistency(summary: str, anchor: list, title: str = '') -> tuple:
-        """生成后主旨一致性校验（兜底）。返回 (is_drift: bool, reason: str)。
+        """**已停用（2026-12-05）**，永远返回 (False, '')。
 
-        两道防线：
-        ① 串文误主题：摘要出现典型范文主题（技能型大学/职业教育…）但原文锚点没有 → 必判漂移；
-        ② 锚点覆盖：**只在「一个锚点都没覆盖」时硬判漂移**。
+        ## 为什么停用
 
-        ⚠️ 2026-11-30 修正（元规则：规则只能挡硬伤，不能做选择）：
-          原实现用「覆盖率 < 40% 判漂移」——40% 是拍的阈值，且锚点本身是自动抽的，
-          抽偏了就会冤枉摘要（今天跑完挂着 3 条"主旨漂移未纠正"）。而且锚点 3 个和 5 个
-          难度完全不同，一个固定比例不可能对。
-          现改为：**0 命中＝硬事实（摘要确实没碰原文任何一个核心点）→ 硬判**；
-          部分命中 → 只记提示（`_topic_hint`），不触发重写。
+        原判据是 `t not in ' '.join(anchor)`——**拿自动抽取的锚点当"原文"**。
+        而锚点里 62%（146/234）是纯数字/年份，根本不是"主旨词"。
+
+        实测（红蓝辩论 + 我核过）：
+
+        - **14 条命中，14 条误报**；
+        - **v3-13**：标题本身写着「…行业产教融合共同体」，它报"原文未涉及产教融合"；
+        - **v4h-16**：标题「建好更要用好国家产教融合创新平台」，同样被判串文；
+        - **编辑标准摘要 21/182（11%）** 被判"串用他文主旨"。
+
+        ## 为什么不删函数
+
+        3 处调用点。本项目历史上批量删代码导致过"全批降级"事故
+        （见 tests/api_surface.py 头部注释）。
+        让它返回 (False, '') 是零风险下线方式。
+
+        ## 那"主旨跑偏"谁管
+
+        审稿的语义审判能直接判「这句原文无此意」——
+        比"对不上自动抽的锚点"可靠，因为判据是原文本身。
         """
-        if not summary:
-            return False, ''
-        s = summary
-        drift_hit = [t for t in _DRIFT_TOPIC_KEYWORDS
-                     if t in s and (t not in ' '.join(anchor or []))]
-        if drift_hit:
-            return True, (f"摘要出现了原文未涉及的「技能型大学/职业教育」类主题"
-                          f"（{'、'.join(drift_hit)}），疑似串用其它文章主旨，已拦截。")
-        if anchor:
-            hit = sum(1 for a in anchor if a in s)
-            if hit == 0:
-                return True, (f"摘要与原文主旨锚点**一个都没有对上**（0/{len(anchor)}），"
-                              f"疑似主旨漂移，摘要可能完全偏离原文核心事件。")
         return False, ''
 
     # 评述类「有无观点」的判定词表（类属性）。
@@ -1554,27 +1740,33 @@ class QwenClient:
     @classmethod
     def _check_comment_viewpoint(cls, summary: str, article_title: str,
                                  article_type: str) -> tuple:
-        """生成后评述类观点缺失校验。返回 (is_bad: bool, reason: str)。
+        """**已停用（2026-12-05）**，永远返回 (False, '')。
 
-        **只保留硬事实判定**（2026-11-30 按元规则调整）：
-          · 零论断动词 = 摘要通篇是事实/数据罗列 → **这是事实（一个观点句都没有）→ 硬判**；
-          · 「尾巴-only」结构（唯一论断动词出现在最后一句）→ **这是结构好坏（主观）→
-            不再触发重写，改由 `_viewpoint_hint` 给前端提示**，避免把结构判断当真假判断。
+        ## 为什么停用
 
-        原实现两者都触发重写；实测「尾巴-only」会误伤那些"先用 2 句事实铺垫、
-        再在末句给出核心判断"的合格摘要（真实语料里这类并不少）。
+        它靠 `_VIEWPOINT_VERBS` 论断动词表判断"评述类有没有观点"。
+        实测（红蓝辩论 + 我核过）：
+
+        - **19 条命中里只有 1 条是真的**（v3-24）；
+        - **论断换个说法就落在表外**：v4-073「更是」、v4-075「透支」、
+          v4-078「关键不在…而在」、v4-082「不是…而是」—— 全是真判断，全被判"没观点"；
+        - **编辑标准摘要自己也有 3 条被判"无观点"**（v4-080/v4-089/v4h-28）——
+          连编辑写的都不认，说明这个判据本身不成立。
+
+        ## 那"评述类没有观点"谁管
+
+        **审稿的第四问（反向核对）**：问「原文作者的核心论断在这条摘要里出现了吗」。
+        注意方向：这里必须反过来问——
+        「摘要→原文」查不出缺失（纯事实罗列的每句都能指到原文），
+        「原文→摘要」才查得出。
+
+        实测：v3-24 加上第四问后判出【缺失】，v4-073/105/v3-30 判"有观点"，4/4 正确。
+
+        ## 保留函数体的原因
+
+        3 处调用点。本项目历史上批量删除导致过"全批降级"，
+        让它返回 False 是零风险下线方式。
         """
-        if article_type != '评述类' or not summary:
-            return False, ''
-        parts = cls._split_summary_sentences(summary)
-        if not parts:
-            return False, ''
-        hit_idx = [i for i, p in enumerate(parts) if cls._VIEWPOINT_VERB_RE.search(p)]
-        if not hit_idx:
-            return True, ('本文为评述类，但摘要通篇为事实/数据/政策罗列，未出现任何作者或专家论断性表达'
-                          '（如 折射/反映/呼唤/警示/戳破/意味着/凸显/应当/需要/关键在于/专家建议/指出…），'
-                          '读起来像新闻报道而非评论。请重写为「论点主导」型：用一两句事实做引子，'
-                          '主体呈现作者对事件的核心判断与分论点骨架（或据专家观点给出明确主张）。')
         return False, ''
 
     @classmethod
@@ -1608,7 +1800,9 @@ class QwenClient:
                               raw_content: str = "",
                               title_hint: str = "",
                               exclude_urls: set = None,
-                              exclude_titles: set = None) -> str:
+                              exclude_titles: set = None,
+                              core_claim: str = "",
+                              trim_hint: str = "") -> str:
         """构造摘要生成提示词（LLM 模式共用）。material 为原文或已提取的要点。
 
         raw_content：原始正文（长文分块时 material 是要点，观点句须从原文提取）。
@@ -1623,8 +1817,23 @@ class QwenClient:
             return cls._build_slim_prompt(
                 material=material, news_source=news_source, article_type=article_type,
                 max_length=max_length, article_title=article_title,
-                raw_content=raw_content, is_points=is_points)
+                raw_content=raw_content, is_points=is_points,
+                core_claim=core_claim, trim_hint=trim_hint,
+                target_length=target_length)
 
+        # ══════════════════════════════════════════════════════════════
+        # 以下是**长版提示词（备用路径，约 310 行）**，只在 SLIM_PROMPT=0 时执行。
+        # 2026-12-05 处置：**保留，不删**。
+        #
+        # 为什么保留而不当死代码清掉（蓝队建议删，我否了）：
+        #   ① 它是唯一能回退的完整提示词。删了之后 slim 出问题就没退路。
+        #   ② 它含 `summary_spec` / `format_spec` / `feedback_rules` / `title_hint`
+        #      这几块的注入逻辑——将来要把这些参数接回 slim 时，可以直接从这里搬。
+        #   ③ 删 310 行代码的风险（本项目历史上的"全批降级"）大于收益。
+        #
+        # ⚠️ 但必须知道：**它现在的内容从未进过模型**，里面写的规则一律不生效。
+        #   如果将来要改规则，改 `_build_slim_prompt`，不要改这里。
+        # ══════════════════════════════════════════════════════════════
         # 字数建议区间（参考值，非硬性上限）——按原文长度估算。
         length_range = cls._length_range(raw_content or material or '', article_type)
         # 评述类细分：报刊 / 社交媒体。优先使用分类器显式传入的类型，
@@ -1703,8 +1912,26 @@ class QwenClient:
             )
 
         if is_points:
-            prompt += (f"\n【已提取的多段要点（请据此整合为一篇一段式摘要，勿新增未提及事实；"
-                       f"必须保留原文全部数字、人物、机构、时间、地点，不得遗漏关键要点）】\n{material}\n")
+            # 2026-12-04 修（三份外部诊断共同指认，实测核实后确认）：
+            # 原文写的是「必须保留原文全部数字、人物、机构、时间、地点，不得遗漏关键要点」。
+            # 这条与编辑的真实行为**直接冲突**，而且是算术上做不到的：
+            #   · 长文原文中位 1681 字，含约 14 个数字 + 8 个机构名，
+            #     而编辑摘要只有 188 字（压缩比 11%）。
+            #     要在 188 字里保留 22 个实体 = 每 8.5 字一个实体，物理不可能。
+            #   · 实测编辑的真实保留率：数字 43.8%（报道）/ 9.3%（评述）。
+            # 模型面对「全部保留」和「压到 200 字」只能二选一 —— 它选择了写长。
+            # 这就是系统比编辑稳定长 40~70 字、而不是"模型啰嗦"的真正原因。
+            # 注意：本条只改**写作层的喂料口径**；map 阶段同款条款已于 2026-12-02 改过
+            #（见 _map_extract_points 的注释），此处是它的残留同构条款。
+            prompt += (f"\n【已提取的多段要点（请据此整合为一篇一段式摘要，勿新增未提及事实）】\n"
+                       f"【取舍口径】原文实体远多于摘要容量（典型 14 个数字 + 8 个机构 → 188 字），"
+                       f"**不要试图全部保留**。只留承载结论的那几个：\n"
+                       f"  · 数字：只留能证明「这件事有多大/多快/多有效」的 2~3 个；\n"
+                       f"  · 机构：同一件事涉及多个部门的，按编辑习惯压成「多部门」「相关部门」；\n"
+                       f"  · 姓名职务：只有表态本身就是新闻时才留具体人名，其余不写；\n"
+                       f"  · 时间：留一个能定位事件的时间点即可。\n"
+                       f"【必须保留的】原文的核心结论、判断、做法名称（用原文叫法）——这些比数字重要。\n"
+                       f"{material}\n")
         else:
             if article_title:
                 prompt += f"【原始标题】{article_title}\n"
@@ -1905,8 +2132,10 @@ class QwenClient:
 - 标题不得重复摘要正文里的句子。
 ## 二、摘要正文要求
 1. 必须一段式，不能有换行
-2. 目标字数：{target_length}（建议区间 {length_range}）。**这是参考区间，不是硬性上限**——
-   原文里该写的实质信息都要写出来，不要为了凑字删掉内容。
+2. 目标字数：{target_length}（建议区间 {length_range}）。
+   **这是要真照着写的字数，不是"至少写这么多"。**
+   写超了就要删——**删的时候删次要信息（并列的数字、举例、流程细节），不要删判断和结论**。
+   编辑的真实做法是：原文再长，摘要也就这么多字，靠的是取舍，不是全装进来。
 3. 新闻来源表述（整篇只出现一次）：主流媒体"据{news_source}报道"；报刊"据XX刊文称"；社媒"据XX发表评论性文章称"
 4. 摘要开头不要再用【】（标题已带【】）
 5. 客观准确、保持范文风格；并将原文 URL 作为单独一行置于摘要下方，不得改写或省略
@@ -2028,15 +2257,33 @@ class QwenClient:
         # 「据zjrb。zjol。com。cn发表评论性文章称」。现在三级兜底：
         # 域名表 → 原文开头抽媒体名 → 才认未知来源。
         try:
-            from backend.source_resolver import normalize_source, is_url_like
-            if is_url_like(news_source):
-                _norm = normalize_source(news_source, url, article_content, article_title)
-                if _norm:
-                    logger.info("[信源归一] %r → %r", news_source, _norm)
-                    news_source = _norm
+            from backend.source_resolver import normalize_source, is_url_like, detect_media_source
+            # 2026-12-05 加：来源是人名时也要归一化。
+            # 实测踩坑（c2-18）：source_raw = 「潘圆,宁迪,王国强」（三个作者名），
+            # 原逻辑只处理裸域名，人名直接透传成「据潘圆，宁迪，王国强发表评论性文章称」。
+            # 同类情况语料库里还有 16 条，URL 全是 s.cyol.com（中国青年报）。
+            _looks_person = bool(re.fullmatch(r'[\u4e00-\u9fa5]{2,4}',
+                                              (news_source or '').strip())
+                                  or re.fullmatch(r'[\u4e00-\u9fa5]{2,4}(?:[，,、][\u4e00-\u9fa5]{2,4})+',
+                                                  (news_source or '').strip()))
+            if is_url_like(news_source) or _looks_person:
+                # 先试 URL 判定（最可靠：采集时的真实发布地址）
+                _by_url = detect_media_source(url) if url else ''
+                # URL 判定返回裸域名 = 域名表没配，不可用
+                if _by_url and not re.fullmatch(r'[a-z0-9.\-]+\.[a-z]{2,6}', _by_url, re.I):
+                    logger.info("[信源归一·URL] %r → %r", news_source, _by_url)
+                    news_source = _by_url
                 else:
-                    logger.warning("[信源归一] %r 无法归一，按未知来源处理", news_source)
-                    news_source = '未知来源'
+                    _norm = normalize_source(news_source, url, article_content, article_title)
+                    if _norm and not re.fullmatch(r'[\u4e00-\u9fa5]{2,4}',
+                                                  _norm.strip()):
+                        logger.info("[信源归一] %r → %r", news_source, _norm)
+                        news_source = _norm
+                    elif _looks_person:
+                        # 人名且无法从 URL/正文判定 → 不能当媒体名用
+                        logger.warning("[信源归一] %r 是作者名且无法判定媒体，按未知来源处理",
+                                       news_source)
+                        news_source = '未知来源'
         except Exception:
             pass
 
@@ -2092,6 +2339,90 @@ class QwenClient:
         # 摘要写作规范（用户对照原文↔摘要提炼；无则不影响现有逻辑）
         summary_spec = load_summary_spec()
 
+        # ── 先一句话抓重点（2026-12-04 新增，用 CLAIM_FIRST=0 关闭）──
+        # 名字为什么改成「抓重点」而不是「形成判断」（2026-12-04 用户指出后修正）：
+        #   报道类**不该要求写判断**——实测 1885 条报道类编辑摘要：
+        #     只有 7% 含评论性判断（应当/意味着/折射），68% 只写事实定性，
+        #     24% 两者都没有。要求报道类"写判断"会逼它加"破解求职难""打通全链条"
+        #     这类原文没有的评论（实测两种问法对比已确认）。
+        #   所以按类型问不同的问题：
+        #     报道类 → 问「最重要的一件事是什么」（概括事实，谁做了什么/达成什么）
+        #     评述类 → 问「你的判断是什么」（评述本来就要判断）
+        # 为什么需要这一步（实测依据）：
+        #   模型完全有能力一句话说清一条新闻最重要的事——
+        #   实测 v4-051 它自己给出「职教培养与需求脱节，将按需重配招生名额」，
+        #   比原做法（把"4.5倍和5.7倍、分别需10.2万7.3万1.2万"并列摆出来）准得多。
+        #   问题从来不是能力不足，是**我们没让它先做这一步**，直接要求"精简"，
+        #   它就只能按顺序挑信息，挑到什么写什么。
+        # 做法：先用一次轻量调用问出重点，再把它作为写作骨架塞进提示词。
+        #   成本：约 +0.02 元/条（输入短、输出 20 字）。
+        #   失败不影响主流程：拿不到就按原路径走（宁可退化，不可阻塞）。
+        _core_claim = ''
+        if _claim_first_enabled() and article_content and len(article_content) >= 200:
+            try:
+                if article_type == '评述类':
+                    _ask = ("读完下面这篇评论，用一句话（25字以内）说清作者的**核心判断**是什么。\n"
+                            "必须是观点/主张，不是事实复述。\n"
+                            "例：不写「文章谈了AI对就业的影响」，写「AI不减少岗位，抬高了技能门槛」。\n\n")
+                else:
+                    _ask = ("读完下面这篇新闻，用一句话（25字以内）说清它**最重要的一件事**是什么。\n"
+                            "这句话是**概括**——谁做了什么、达成了什么，不是评论、不要加判断。\n"
+                            "也不要罗列数字。\n"
+                            "例：不写「补贴1000元、覆盖2.2万人、申报期10月8日至20日」，\n"
+                            "　　写「广东向2.2万名职工发放学历补贴，每人1000元」。\n\n")
+                _cr = self._chat([{"role": "user", "content":
+                    _ask + "原文：\n" + article_content[:4000]}], timeout=60)
+                if _cr.ok and _cr.text.strip():
+                    _core_claim = _cr.text.strip().split('\n')[0].strip().strip('*').strip()
+                    _core_claim = _core_claim[:60]
+            except Exception as e:  # noqa: BLE001
+                logger.warning("[先判断] 失败，按原路径走：%s", e)
+                _core_claim = ''
+
+            # ── 读者视角的取舍清单（2026-12-05 加，用户点破"取舍该 Agent 管"）──
+            #
+            # ## 为什么加这个
+            #
+            # 原来的 core_claim 只说"最重要的一件事是什么"，然后让模型"用事实支撑它"。
+            # 但实测（f2 京东家政）暴露了问题：模型认为原文讲了 1-6 件事，
+            # 其中 1/2/3/4/6 **都能"说成"在支撑落点**——于是全写了。
+            # 编辑只写了 1 和 2。
+            #
+            # ## 真正的判据不是"支不支持落点"
+            #
+            # 编辑的标准是：**"读者需不需要知道这件事"**。
+            # 更准确地说是："这件事对判断'这事有多大、意味着什么'有没有帮助"。
+            #
+            # 实测：换这个问法后，模型砍到 139 字，比编辑还准，砍掉的 9 类理由全部成立
+            # （"技术多先进不改变就业体量""企业内部作业规范，领导不需要判断"）。
+            #
+            # ⚠️ 注意它不是"加规则"，是"给视角"——让 Agent 站在读简报的人的位置上看稿子。
+            _trim_hint = ''
+            if _reader_view_enabled() and article_content and len(article_content) >= 400:
+                try:
+                    _rt = self._chat([{"role": "user", "content":
+                        "你是报社编辑，要把这篇稿子压成简报条目。\n\n"
+                        "原文：\n" + article_content[:4000] + "\n\n"
+                        "**关键：读者是看简报的领导，一天要看几十条。"
+                        "他不关心这家单位怎么把事做得更好，只关心「这事对就业意味着什么、有多大」。**\n\n"
+                        "请把原文的内容分成两组：\n"
+                        "A. **读者判断「这事有多大、意味着什么」必须知道的**"
+                        "（核心事实、规模数据、政策/机制名称、谁做的、解决什么问题）\n"
+                        "B. **只说明「这件事办得不错」的**"
+                        "（技术怎么先进、流程怎么规范、标准怎么细、设施怎么全、人物故事、配套活动、企业战略表述）\n\n"
+                        "B 组的内容，摘要里**一律不写**——写得再具体也不写，因为它不改变读者对这件事的判断。\n\n"
+                        "按这个格式答（不要写别的）：\n"
+                        "A（必须有）：<每项一行，不超过5项>\n"
+                        "B（不要写）：<每项一行，不超过8项>"}], timeout=120)
+                    if _rt.ok and _rt.text.strip():
+                        _trim_hint = _rt.text.strip()[:800]
+                        logger.info("[取舍清单] 已生成 %d 字", len(_trim_hint))
+                except (AttributeError, NameError, ImportError, UnboundLocalError):
+                    raise
+                except Exception as _te:  # noqa: BLE001
+                    logger.warning("[取舍清单] 失败，按原路径走：%s", str(_te)[:100])
+                    _trim_hint = ''
+
         # 长文 map-reduce；短文直接生成
         if original_length > 1200:
             chunks = self._split_into_chunks(article_content, max_chars=1200, overlap=150)
@@ -2107,7 +2438,8 @@ class QwenClient:
                 format_spec=format_spec, url=url, comment_subtype=comment_subtype,
                 summary_spec=summary_spec, topic_anchor=anchor,
                 raw_content=article_content, title_hint=title_hint,
-                exclude_urls=_ex_urls, exclude_titles=_ex_titles)
+                exclude_urls=_ex_urls, exclude_titles=_ex_titles,
+                core_claim=_core_claim, trim_hint=_trim_hint)
         else:
             prompt = self._build_summary_prompt(
                 article_content, enhanced, topic, news_source, article_type,
@@ -2115,7 +2447,8 @@ class QwenClient:
                 format_spec=format_spec, url=url, comment_subtype=comment_subtype,
                 summary_spec=summary_spec, topic_anchor=anchor,
                 raw_content=article_content, title_hint=title_hint,
-                exclude_urls=_ex_urls, exclude_titles=_ex_titles)
+                exclude_urls=_ex_urls, exclude_titles=_ex_titles,
+                core_claim=_core_claim, trim_hint=_trim_hint)
 
         try:
             _first_err = ''
@@ -2152,6 +2485,7 @@ class QwenClient:
                             logger.error("[输出过短重生成失败] title=%r err=%s", article_title, (_r2.error or '')[:160])
                     except Exception as _e:
                         logger.error("[输出过短重生成异常] title=%r err=%s", article_title, str(_e)[:120])
+
                 # 防幻觉：年份一致性 + 套话/主旨漂移 + 自由发挥 + 主旨一致性 + 评述类观点缺失 五校验 —— 命中任一项则纠错重生成一次
                 bad_years = self._detect_year_hallucination(summary)
                 bad_cliche = self._detect_cliche_drift(summary, article_content)
@@ -2184,8 +2518,17 @@ class QwenClient:
                 _len_over_retried = False      # 是否因偏长触发过收紧重写
                 _chars_before_retry = 0        # 重写前字数（汉字数）；未触发为 0
                 _chars_after_retry = 0         # 重写后**最终采用稿**的字数；未触发为 0
+                # 2026-12-05（红蓝辩论结论）：空壳评价**不再触发整篇重写**，只留告警。
+                # 依据：它 13 条命中 12 条是真的（准确率高），但整篇重写是全流程最贵的动作，
+                # 而且重写会**把审稿改好的东西冲掉**（v4-086 就这样从 237 涨到 272）。
+                # 蓝队实测：审稿召回 2/3（抓到 v3-01、v3-17，漏 v3-02），
+                # 所以闸门要留；但"命中就重写"的代价大于收益。
+                # 现在：仍然检测、仍然进日志（便于人工核），但不进重写触发条件。
+                if bad_frame:
+                    logger.warning("[空壳评价·仅告警] 标题=%r 摘要前120=%r 原因=%s",
+                                   article_title, summary[:120], frame_reason[:100])
                 if (bad_years or bad_cliche or bad_topic or bad_view or bad_len
-                        or bad_over or bad_fact or bad_ground or bad_frame):
+                        or bad_over or bad_fact or bad_ground):
                     reasons = []
                     if bad_fact:
                         # 事实性优先：编造的发言人必须第一个纠正
@@ -2193,35 +2536,17 @@ class QwenClient:
                     if bad_ground:
                         # 表述走样同属事实层，紧跟发言人校验之后
                         reasons.append(ground_reason)
-                    if bad_frame:
-                        # 空壳评价句：排在事实层之后（它不涉及真伪，只涉及"有没有内容"）
-                        reasons.append(frame_reason)
                     if bad_years:
                         reasons.append(
                             f"你上次的输出中出现了原文未提及、且逻辑错误的年份："
                             f"{'、'.join(str(y) + '年' for y in bad_years)}。"
                             f"『预计到/将到』之类表述所指向的年份若早于当前年份即为编造，"
                             f"请严格仅使用【新闻原文】中实际出现的年份重新生成，不得编造任何年份、日期或数据。")
-                    if bad_cliche:
-                        reasons.append(
-                            "你上次的输出中包含【新闻原文】未出现的总结性套话、主旨漂移或自由发挥句"
-                            "（如『高质量就业』『提供了更多就业机会』『为企业发展注入新活力』『具有重要意义』，"
-                            "或『应重点关注青年群体就业』『应对科技革命和产业变革挑战』『把XX作为优先目标』等原文没有的宏观政策呼吁/对策句）。"
-                            "请严格只使用【新闻原文】明示的事实与人物观点重新生成：本篇主旨须与原文一致"
-                            "（原文讲暑期实践/实习/暑期工则写暑期实践，不得改写成就业/高质量就业），"
-                            "评述类仅客观转述原文人物观点，不得另起原文没有的宏观建议/呼吁段。"
-                            "【禁止改变判断方向】原文的判断、对比、因果关系必须原样保持，"
-                            "不得把「A而非B」写成「B而非A」、不得把「应当做A」写成「不应做A」，"
-                            "也不得把原文作者的判断降级为中立的现象陈述"
-                            "（如原文「供给侧改革亟待深化」不可写成「结构性矛盾依然突出」）。")
-                    if bad_topic:
-                        reasons.append(
-                            "【系统纠错-主旨一致性】" + topic_reason +
-                            "请严格只基于【新闻原文】重置摘要，围绕原文真实核心事件（见主旨锚定），"
-                            "禁止引入任何原文未出现的主题；若原文未提及『技能型大学/职业教育/产教融合』等，"
-                            "摘要中绝对不得出现。")
-                    if bad_view:
-                        reasons.append("【系统纠错-评述类观点缺失】" + view_reason)
+                    # ⚠️ 2026-12-05：`if bad_cliche` / `if bad_topic` / `if bad_view`
+                    # 三个分支已删除——对应闸门都改成了「永远返回 False」，
+                    # 这三段是永久死代码（代码工程师审计指出）。
+                    # 保留函数本体（tests/test_rules.py 与 api_surface 自检依赖），
+                    # 但这里不必再为它们准备纠错话术。
                     if bad_len:
                         reasons.append(len_reason)
                     if bad_over:
@@ -2257,8 +2582,10 @@ class QwenClient:
                                         and len(_fab_new) <= len(bad_fact)
                                         and not any('文章指出' in g or '作者认为' in g or '本文认为' in g
                                                     or '文章发现' in g for g in _ground_new_all)
-                                        and len(_ground_new_all) <= len(bad_ground)
-                                        and len(_frame_new) <= len(bad_frame))
+                                        and len(_ground_new_all) <= len(bad_ground))
+                            # 2026-12-05：空壳评价不再参与重写判定（它已降级为告警），
+                            # 所以重写复核里的 `len(_frame_new) <= len(bad_frame)` 也一并去掉——
+                            # 否则因"偏长/偏短"触发的重写会被一个不相关的空壳计数误拦。
                             _soft_ok = (not self._detect_cliche_drift(s2, article_content)
                                         and not self._check_topic_consistency(s2, anchor, article_title)[0]
                                         and not self._check_comment_viewpoint(s2, article_title, article_type)[0])
@@ -2328,6 +2655,322 @@ class QwenClient:
                 title = self._finalize_title(title, article_title, news_source,
                                              article_type, article_content,
                                              allow_rewrite=allow_rewrite)
+                # ── 审稿环节（2026-12-04 移到闸门之后）──
+                # 为什么必须在九道闸门之后：
+                #   原来审稿在闸门之前跑，闸门一旦触发"重写整篇"，就把审稿改好的东西全冲掉。
+                #   实测 v4-073：审稿已把「价值不在赚钱」改成「不只在赚钱，更在于」，
+                #   但闸门重写后-variants又回到「不在赚钱」。
+                #   **审稿是最后一道关，必须在所有自动重写之后执行。**
+                # ══════════════════════════════════════════════════════════════
+                # 审稿三步（2026-12-04 重新设计，用户拍板）
+                # ══════════════════════════════════════════════════════════════
+                #
+                # 用户的设计：
+                #   **「正则和审判，还有语义审判，分成两步。
+                #    每一点都是 AI 全身心地去投入。」**
+                #
+                # 为什么拆开而不混做：
+                #   我原来的顾虑是"逐句对质 + 形式可疑点会让 AI 分散注意力"。
+                #   用户的解法不是权衡，是**拆开，各自全神贯注**。
+                #
+                #   ① 正则扫 → 只标可疑点，不调 AI、不改一个字
+                #      试过让正则自己判对（收紧规则），结果是灾难：
+                #      「企业代表表示」→「企业代表示」（125 条被改坏）
+                #      根子：正则没有上下文，看见「表表」不知道前面是「代」。
+                #      skill 里正则在能跑，是因为后面有 Agent 兜底——正则是提示器，不是判官。
+                #
+                #   ② AI 形式审判 → 只看那几个疑点，全身心判真假
+                #      **按需触发**：没标出疑点就不调，实测触发率 <1%，成本几乎不涨。
+                #
+                #   ③ AI 语义审判 → 逐句对质，全身心判"原文有没有依据"
+                #      不列错误类型（列不全），只问原文哪一句支持。
+                #
+                _gen_before_review = summary
+                if _review_enabled() and summary:
+                    # 存初稿：同一次运行内对比初稿与改后稿。
+                    # 跨运行对比不可靠——模型有随机性，实测 A/B 组 37 条里 0 条相同。
+                    _gen_before_review = summary
+
+                    # ── ① 正则标记（不调 AI）──────────────────────────
+                    _flags = []
+                    try:
+                        from backend.hard_rules import flag_all as _hard_flag
+                        _flags = _hard_flag(summary)
+                        if _flags:
+                            logger.info("[形式·标记] %d 处可疑：%s",
+                                        len(_flags), ','.join(f['type'] for f in _flags))
+                    except (AttributeError, NameError, ImportError, UnboundLocalError):
+                        raise
+                    except Exception as _fe:  # noqa: BLE001
+                        logger.warning("[形式·标记] 异常：%s", str(_fe)[:120])
+
+                    # ── ② 形式审判（按需，只有标出疑点才调）────────────
+                    if _flags and _review_fix_enabled():
+                        try:
+                            _flag_txt = '\n'.join(
+                                "%d. 【%s】…%s…\n   机器认为：%s\n   要判断的是：%s"
+                                % (i, f['type'], f['snippet'], f['hint'], f['confirm'])
+                                for i, f in enumerate(_flags, 1))
+                            _fr = self._chat([{"role": "user", "content":
+                                "你是资深报社校对。这条摘要被机器标出了几处**形式疑点**，"
+                                "请逐处判断：是真错，还是正常用法。\n\n"
+                                "摘要全文：\n" + summary + "\n\n"
+                                "机器标出的疑点：\n" + _flag_txt + "\n\n"
+                                "⚠️ 判断原则：\n"
+                                "1. **机器只懂字面，不懂词**。像「企业代表表示」——机器看到「表表」以为是重复字，"
+                                "实际是「代表」+「表示」，**绝对不能删**；"
+                                "「模式式」才是真多打了一个字。同类还有「据中国青年报报道」的「报报”。\n"
+                                "2. **拿不准就写「不改」**——改错比不改更糟。\n"
+                                "3. 只改确认有错的，其余一字不动，不要重写全文。\n"
+                                "4. 全都不是错，就只回两个字：无问题。\n\n"
+                                "格式（每处疑点一条）：\n"
+                                "【疑点N】判断：改 / 不改\n"
+                                "原因：一句话\n"
+                                "（若要改）改成：<能直接替换的写法>"}], timeout=90)
+                            if _fr.ok and _fr.text.strip():
+                                _form_notes = _fr.text.strip()
+                                if not _form_notes.startswith('无问题') and '改成：' in _form_notes:
+                                    _fr2 = self._chat([{"role": "user", "content":
+                                        "下面这条摘要被校对指出了几处形式问题。"
+                                        "**只改被确认有问题的地方，其余一字不动。**\n\n"
+                                        "原摘要：\n" + summary + "\n\n"
+                                        "校对意见：\n" + _form_notes + "\n\n"
+                                        "要求：标记「不改」的绝对不动；是替换不是添加；字数接近。\n"
+                                        "只输出修改后的摘要正文。"}], timeout=90)
+                                    if _fr2.ok and _fr2.text.strip():
+                                        _f2 = _fr2.text.strip()
+                                        _h1 = len(re.sub(r'[^\u4e00-\u9fa5]', '', summary))
+                                        _h2 = len(re.sub(r'[^\u4e00-\u9fa5]', '', _f2))
+                                        if _h2 >= 25 and abs(_h2 - _h1) <= max(20, int(_h1 * 0.2)):
+                                            summary = _f2
+                                            logger.info("[形式·已修] %d→%d 字", _h1, _h2)
+                                        else:
+                                            logger.warning("[形式·修改被丢弃] 字数偏离 %d→%d", _h1, _h2)
+                                else:
+                                    logger.info("[形式·审判] 机器疑点经判断均非错误")
+                        except (AttributeError, NameError, ImportError, UnboundLocalError):
+                            raise
+                        except Exception as _fe2:  # noqa: BLE001
+                            logger.warning("[形式·审判] 异常，保留原稿：%s", str(_fe2)[:120])
+
+                    # ── ③ 语义审判（逐句对质）──────────────────────────
+                    try:
+                        # 2026-12-05 加（红蓝辩论结论）：**反向核对**，只对评述类。
+                        # 上面那套对质是「摘要这句 → 原文有没有」，查的是"添加/扭曲"；
+                        # 它查不出"缺失"——纯事实罗列的评述稿，每句都能指到原文，
+                        # 对质必然回"无问题"（实测 v3-24 就这么漏掉了）。
+                        # 所以要反过来再问一次：「原文的论断 → 摘要有没有」。
+                        # 蓝队实测补这一问后 4/4 判对（v3-24 判"没有"，v4-073/105/30 判"有"）。
+                        # ⚠️ 只对评述类加：报道类的任务本来就是只转述事实。
+                        _rv_reverse = ""
+                        if article_type == '评述类':
+                            _rv_reverse = (
+                                "**再加一项反向核对（本文是评述类，必查）**：\n"
+                                "上面的问题都是「摘要里每句有没有原文依据」。现在反过来问一次——\n"
+                                "**「原文作者的核心论断（他的主张、判断、结论），在这条摘要里出现了吗？」**\n"
+                                "  · 出现了 → 正常，不用报\n"
+                                "  · **没出现（摘要通篇只转述事实、数据、政策，一句作者观点都没有）"
+                                "→ 这是缺失，必须报**\n\n"
+                                "通篇只转述事实的评述稿不合格。若属这种情况，按下面格式**单独**写一条：\n"
+                                "【缺失】原文核心论断未体现\n"
+                                "依据：<原文那句论断，引原句>\n"
+                                "改成：<按原文论断补一句判断，能直接接在摘要后面>\n\n"
+                                "⚠️ 判「缺失」要严：原文本身就没有判断（纯政策通稿、通篇数字）时，"
+                                "不要硬说它该有观点。\n\n")
+                        _rv = self._chat([{"role": "user", "content":
+                            "你是资深新闻编辑。下面这条摘要要见报，请**逐句核对它有没有原文依据**。\n\n"
+                            "摘要：\n" + summary + "\n\n原文：\n" + (article_content or '')[:4000] + "\n\n"
+                            "做法：把摘要拆成句子，**一句一句**问自己——\n"
+                            "「这句里说的意思，原文哪一句支持它？」\n"
+                            "· 能指到原文某一句 → 这句没问题\n"
+                            "· **指不到，或者原文说的是另一回事 → 这句有问题**\n"
+                            "特别注意：原文说的和摘要说的**方向相反**（原文肯定、摘要否定；"
+                            "原文并列、摘要取舍；原文是个案、摘要写成普遍；原文推测、摘要写成定论）——"
+                            "这也属于「指不到」，因为原文没有这个意思。\n\n"
+                            "对每个有问题的句子，按这个格式写（**最多 3 条，按严重程度排序**）：\n"
+                            "【第N条】\n"
+                            "位置：<照抄摘要里那几个字>\n"
+                            "依据：<原文是怎么说的，引原句；如果原文压根没有这层意思，写「原文无此意」>\n"
+                            "改成：<按原文的意思应该怎么写，写到能直接替换>\n\n"
+                            "⚠️ 不要写分析、不要写论证、不要评价文笔。只列位置/依据/改成。\n"
+                            "⚠️ 所有句子都有原文依据，就只回两个字：无问题。\n\n"
+                            + _rv_reverse +
+                            # 2026-12-04 用户指正：v4-090 的 source 字段就是「头条号“红辣椒评论”」，
+                            # URL 是 toutiao.com，文章确实发在那个头条号上。
+                            # 据此判"应写红网"是多管闲事。同类情况评测集里有 3 条。
+                            "🚫 **不要改来源的写法，来源不归你管。**\n"
+                            "　 摘要开头的「据XX报道/刊文称/发表评论性文章称」由采集时的来源信息决定，\n"
+                            "　 那才是文章的实际发布位置。原文文末的「出品｜XX」「XX栏目」「本文为XX原创」\n"
+                            "　 只是转载时带过来的版权声明，**不能据此反推来源**。\n"
+                            "　 除非原文通篇没有任何发布平台痕迹且来源明显写成了人名/域名，否则不要动它。"}], timeout=120)
+                        if _rv.ok:
+                            _review_notes = (_rv.text or '').strip()
+                            _no_issue = (_review_notes.startswith('无问题')
+                                         or '【第1条】' not in _review_notes)
+                            if _review_fix_enabled() and not _no_issue:
+                                _rf = self._chat([{"role": "user", "content":
+                                    "下面这条摘要被编辑指出了问题。**只改被指出的地方，其余一字不动。**\n\n"
+                                    "原摘要：\n" + summary + "\n\n"
+                                    "编辑意见：\n" + _review_notes + "\n\n原文：\n" + (article_content or '')[:4000] + "\n\n"
+                                    "要求：\n"
+                                    "1. **每一条都必须改到**；\n"
+                                    "2. **是替换，不是添加**——把原来那句删掉再换成新的，"
+                                    "不要新旧两句都留着（实测曾写成「据头条号X称，据红网X称」双重来源）；\n"
+                                    "3. 只改涉及问题的句子，其他句子原样保留，不要重写全文；\n"
+                                    # 2026-12-05 实测（v4-086）：改稿把「就业难在结构而非总量」（16字）
+                                    # 换成「稳就业面临多重挑战，结构性就业矛盾凸显，须以…」（24字），
+                                    # 删错是对的，但补得比原文长，还把"结构性就业矛盾凸显"写了两遍。
+                                    # 根子：它只知道"删掉什么"，不知道"这个位置该多长"。
+                                    "4. **改完的句子不能比原来长**：删掉一个判断，就用最短的方式"
+                                    "接上原句的语势（比如直接删掉那半句，不要另起一句新的）；"
+                                    "不要因为删了一个论断就补一句更长的概括；\n"
+                                    "5. 全文总字数与原摘要接近（±5 字），不要越改越长；\n"
+                                    "6. 给了「改成」的，**照它改**，不要换一种说法。\n"
+                                    "只输出修改后的摘要正文，不要任何解释、不要标题。"}], timeout=120)
+                                if _rf.ok and _rf.text.strip():
+                                    _fixed = _rf.text.strip()
+                                    _hz_old = len(re.sub(r'[^\u4e00-\u9fa5]', '', summary))
+                                    _hz_new = len(re.sub(r'[^\u4e00-\u9fa5]', '', _fixed))
+                                    if _hz_new >= 25 and abs(_hz_new - _hz_old) <= max(30, int(_hz_old * 0.35)):
+                                        summary = _fixed
+                                        logger.info("[语义·定点修改] %d→%d 字", _hz_old, _hz_new)
+                                        # 2026-12-05 实测（v4-073）：改稿把「不在赚钱」换成
+                                        # 「如果只看收入好像不划算，但还有另一层意义」——
+                                        # 意思对了，但字数从 226 涨到 272，超了计划上限 244。
+                                        # 35% 偏离阈值拦不住（只涨 20%）。
+                                        # 处理：超上限就再压一次，而不是丢弃——丢弃会退回错的版本。
+                                        _hi_cap = _len_plan.get('hi') or 0
+                                        if _hi_cap and _hz_new > _hi_cap:
+                                            try:
+                                                _sq = self._chat([{"role": "user", "content":
+                                                    "把下面这条摘要压缩到 " + str(_hi_cap - 5) + " 字以内。\n\n"
+                                                    + summary + "\n\n"
+                                                    "要求：\n"
+                                                    "1. **只删次要信息**（并列的数字、举例、流程细节、修饰语），"
+                                                    "保留判断句和结论；\n"
+                                                    "2. 不要改变任何事实，不要把判断改没了；\n"
+                                                    "3. 不要重写，就在原文上删；\n"
+                                                    "只输出压缩后的摘要正文。"}], timeout=90)
+                                                if _sq.ok and _sq.text.strip():
+                                                    _s2 = _sq.text.strip()
+                                                    _h3 = len(re.sub(r'[^\u4e00-\u9fa5]', '', _s2))
+                                                    if 25 <= _h3 <= _hi_cap:
+                                                        summary = _s2
+                                                        logger.info("[语义·超限压缩] %d→%d 字（上限%d）",
+                                                                    _hz_new, _h3, _hi_cap)
+                                                    else:
+                                                        logger.warning("[语义·压缩失败] %d 字，保留原修改", _h3)
+                                            except (AttributeError, NameError, ImportError, UnboundLocalError):
+                                                raise
+                                            except Exception as _se:  # noqa: BLE001
+                                                logger.warning("[语义·压缩异常] %s", str(_se)[:100])
+                                    else:
+                                        logger.warning("[语义·修改被丢弃] 字数偏离 %d→%d，疑似重写",
+                                                       _hz_old, _hz_new)
+                    except (AttributeError, NameError, ImportError, UnboundLocalError):
+                        raise
+                    except Exception as _e:  # noqa: BLE001
+                        logger.warning("[语义·审判] 失败，保留原稿：%s", str(_e)[:120])
+
+                    # ── ④ 取舍重写（2026-12-05 第二次改，从"修剪"改成"重写"）──────
+                    #
+                    # ## 为什么从"修剪"改成"重写"
+                    #
+                    # 第一版是"在这条摘要上做取舍"——实测无效：
+                    # f2 京东家政的稿子里，「AI识别操作流程」照样在，而它正是该删的。
+                    # 原因：**修剪时模型的注意力在"哪些能删"，不在"读者到底要什么"**，
+                    # 它倾向于保留已有内容（沉没成本）。
+                    #
+                    # 实测有效的问法是**重写**：直接问"这篇文章压成一条简报，
+                    # 你会怎么写？读者一天看几十条，他只关心这事有多大"。
+                    # 同一个模型，这个问法下把 f2 压到 139 字，砍掉的 9 类理由全部成立
+                    # （"技术多先进不改变就业体量""企业内部作业规范，领导不需要判断"）。
+                    #
+                    # 差别在哪：**修剪是"减法"，模型舍不得；重写是"从零开始"，模型不留恋。**
+                    if _trim_enabled():
+                        try:
+                            # ══════════════════════════════════════════════════
+                            # 2026-12-05 三次实测后**回退**：字数参数保持原样（只传 max_length）。
+                            #
+                            # 试过三版，全部比"不改"差：
+                            #   ① cap 设成 P50        → 中位比 1.00→0.86，报道类 0.81（砍过头）
+                            #   ② 下界提到 P50×0.75   → 0.89
+                            #   ③ 下界放宽到 P50×0.65 → 0.92，但评述类掉到 0.85
+                            # 而"只改 slim 提示词里的字数表述"那一版是 1.00 / 报道1.05，是唯一持平的。
+                            #
+                            # 教训：**这一步（拿原文重写）对字数很敏感，但它判断"该留什么"
+                            # 比判断"该写多长"准得多。用字数参数去拧它，会把信息一起拧掉**
+                            # （c2-08 把"需注意7万月薪…"整段删了，c2-13 从 197 砍到 137）。
+                            # 所以：字数交回给 slim 提示词管，这一步只管取舍，不管长度。
+                            # ══════════════════════════════════════════════════
+                            _cap = max_length or 200
+                            _goal = 0
+                            # 来源表述必须原样保留——重写最容易把「据XX报道」写丢或写错。
+                            # 从原摘要里截取开头的来源短语，直接告诉模型"照抄这个开头"。
+                            _m_lead = re.match(r'^(据[^，。]{2,40}?(?:报道|刊文称|发表评论性文章称|发文称)[，,])', summary or '')
+                            _lead_prefix = _m_lead.group(1) if _m_lead else ''
+                            _tr = self._chat([{"role": "user", "content":
+                                "你是报社夜班编辑。下面这篇原文要压成一条 **"
+                                + str(_cap) + " 字左右** 的简报摘要，给每天看几十条简报的领导看。\n\n"
+                                "原文：\n" + (article_content or '')[:4000] + "\n\n"
+                                "**读者只关心一件事：这事对就业意味着什么、有多大。**\n"
+                                "他不关心这家单位怎么把事做得更好——技术多先进、流程多规范、"
+                                "标准怎么细、设施怎么全、人物故事多感人，这些都不改变他对"
+                                "「这事有多大」的判断，**一律不写**。\n\n"
+                                "要写的是：核心事实（谁做了什么）、规模数据、政策或机制名称、"
+                                "解决什么问题。\n\n"
+                                "另外：\n"
+                                "1. **缩写词要解释**（「1131」「双高」这类，读者看不懂等于没写）；\n"
+                                "2. 并列的名单（一串专家、一串项目名）最多留一两个；\n"
+                                "3. **不许编**：原文没有的事、人、数据一律不写；\n"
+                                "4. 开头按这个格式：\n"
+                                + ("   " + _lead_prefix + "\n" if _lead_prefix else "") +
+                                "5. 一段式，不换行。\n\n"
+                                # 2026-12-05 补（提示词工程师指出）：这一段是全流程最后一关，
+                                # 它拿原文整篇重写并替换 summary，所以 slim 里那些文风规则
+                                # （首句/句数/并列合并/末句落点/原文叫法）**全靠这里再讲一遍**，
+                                # 否则前面 3400 字的雕琢被这一遍冲掉。
+                                "**文风（很重要，前面几遍写对了这里别写坏）**：\n"
+                                "· 首句写这条新闻最要紧的那一件事，不要空壳评价句"
+                                "（不写「XX标志着…」「XX体现了…」「这说明了…」）；\n"
+                                "· **句数**：报道类 3 句左右、评述类 4 句左右，"
+                                "宁可少说一句，不要拿评价句凑数；\n"
+                                "· **并列同类一律合并**：三个专家说同一件事 → 只写一句，不列三遍名字；\n"
+                                "· 机制/做法的名称**用原文的叫法**，不要概括成「建立机制」「多措并举」；\n"
+                                "· **末句**落在要点上，不要停在「下一步将…」「会议结束」这类程序性话语；\n"
+                                + ("· 这是评论文章：**必须保留作者的核心判断**，不能重写成纯事实播报。\n"
+                                   if article_type == '评述类' else
+                                   "· 这是新闻报道：只转述事实，不要自己下结论、发议论。\n")
+                                + "\n直接输出摘要正文，不要解释、不要标题。"}], timeout=150)
+                            if _tr.ok and _tr.text.strip():
+                                _t_new = _tr.text.strip()
+                                # 去掉模型可能加的解释性前缀（"摘要："之类）
+                                _t_new = re.sub(r'^(摘要[:：]|以下是[^\n]{0,20}[:：])\s*', '', _t_new)
+                                _hz_t1 = len(re.sub(r'[^\u4e00-\u9fa5]', '', _t_new))
+                                _hz_t0 = len(re.sub(r'[^\u4e00-\u9fa5]', '', summary))
+                                # 接受条件（2026-12-05 修正）：
+                                # · 下界按 **P50×0.75** 算 —— 低于它说明砍太狠会丢信息。
+                                #   第一版用 _cap(P75)*0.55，对 P50=176 的档松到 120 字都收，
+                                #   结果 c2-05 从 151 砍到 120 被放行（实测 20 条全线偏短）。
+                                # · 上界按 P75×1.05。
+                                # 接受条件（回退到初始口径）：
+                                # · 不能短到丢信息（低于上限的 55% 说明砍太狠）
+                                # · 不能超上限 15%
+                                _lo_ok = _hz_t1 >= max(60, int(_cap * 0.55))
+                                _hi_ok = _hz_t1 <= int(_cap * 1.15)
+                                if _lo_ok and _hi_ok:
+                                    summary = _t_new
+                                    logger.info("[取舍·重写] %d→%d 字（上限%d）",
+                                                _hz_t0, _hz_t1, _cap)
+                                else:
+                                    logger.warning("[取舍·重写被丢弃] %d 字不在 [%d,%d] 区间，保留原稿 %d 字",
+                                                   _hz_t1, max(60, int(_cap * 0.55)),
+                                                   int(_cap * 1.15), _hz_t0)
+                        except (AttributeError, NameError, ImportError, UnboundLocalError):
+                            raise
+                        except Exception as _te:  # noqa: BLE001
+                            logger.warning("[取舍·重写] 异常，保留原稿：%s", str(_te)[:120])
+
                 _res = self._post_process(title, summary, news_source, max_length,
                                            article_type, url=url, content=article_content)
                 # 2026-12-03 加，用于验证纠错重写有效性：把「偏长重写」的观测值透出到结果里，
@@ -2339,6 +2982,13 @@ class QwenClient:
                 # "触发组取重写分支的中间值、未触发组取最终值"就会口径不一，两边都不可比。
                 # 现在这个字段只有一个赋值源，谁再加后置步骤都不影响。
                 # 口径：纠错/修补之后的定稿字数，不含 _post_process 里的定向删句。
+                # 审稿前的初稿（2026-12-04，仅 REVIEW=1 时有值）。
+                # 为什么放在这里而不是 _post_process 里：_post_process 是另一个函数，
+                # 拿不到 generate_summary 的局部变量 _gen_before_review。
+                # 为什么必须存：跨运行对比不可靠（模型有随机性，实测 A/B 两组
+                # 37 条里 0 条相同、字数差中位 19 字），只有同一次运行内才可比。
+                if _gen_before_review:
+                    _res['gen_before_review'] = _gen_before_review
                 _res['length_overflow_retried'] = bool(_len_over_retried)
                 _res['chars_before_retry'] = int(_chars_before_retry)
                 _res['chars_after_retry'] = len(re.sub(r'[^\u4e00-\u9fa5]', '', summary))
@@ -2946,9 +3596,10 @@ class QwenClient:
             full_text = f"{title}\n{summary}\n\n{url}"
         else:
             full_text = f"{title}\n{summary}"
-        return {'title': title, 'summary': summary, 'full_text': full_text,
+        _res = {'title': title, 'summary': summary, 'full_text': full_text,
                 'article_type': article_type, 'url': url,
                 **_gate}
+        return _res
 
     @staticmethod
     def _detect_year_hallucination(summary: str) -> List[int]:
@@ -2968,19 +3619,22 @@ class QwenClient:
 
     @staticmethod
     def _detect_cliche_drift(summary: str, original_content: str) -> bool:
-        """防幻觉：检测摘要中是否出现原文没有的总结性套话/主旨漂移/自由发挥句。
-        命中固定套话词或『呼吁/对策句式』正则，且原文未出现 → 判为编造，触发纠错重生成。
-        例：『高质量就业』『提供了更多就业机会』『注入新活力』『应重点关注青年群体就业』『应对科技革命挑战』。"""
-        s = summary or ''
-        c = original_content or ''
-        # 1) 固定套话词
-        for pat in _CLICHE_PATTERNS:
-            if re.search(re.escape(pat), s) and not re.search(re.escape(pat), c):
-                return True
-        # 2) 自由发挥『呼吁/对策句式』（仅在原文未出现时判编造，避免误伤原文已有转述）
-        for pat in _FREE_FAB_PATTERNS:
-            if re.search(pat, s) and not re.search(pat, c):
-                return True
+        """**已停用（2026-12-05）**，永远返回 False。
+
+        原判据：`_CLICHE_PATTERNS`（16 词）+ `_FREE_FAB_PATTERNS`（6 正则），
+        命中且原文未出现 → 判"编造套话"。
+
+        实测（红蓝辩论 + 我核过）：
+        · 16 词里 5 个是议题词或正常词（高质量就业/青年就业/青年群体就业/科技革命/产业变革）；
+        · 3 条命中 3 条误报：v3-18「开发青年就业见习岗位4700个」是事实句被判套话，
+          v4-105「青年就业焦虑」这五个字就在标题里；
+        · 6 条正则 3 条从未触发。
+
+        它想解决的"写了原文没有的套话"，审稿的逐句对质已覆盖（问"原文哪一句支持"），
+        判据从"我列的词"变成"原文有没有"，更准。
+
+        ⚠️ 保留函数体不删：3 处调用点，本项目历史上批量删代码导致过"全批降级"。
+        """
         return False
 
     @staticmethod

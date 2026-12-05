@@ -66,7 +66,7 @@
 | `data/cache/` `data/output/` | 运行时缓存与产物 |
 | `.env` | 密钥 |
 | `.workbuddy/memory/` | 本机记忆日志，含本机用户名与绝对路径 |
-| `agent_a_build/` `agent_a_rebuild/` | 两个历史版本，与 v2 的 examples 哈希全同 |
+| ~~`agent_a_build/` `agent_a_rebuild/`~~ | **2026-12-05 已删除**（两个历史版本，与 v2 的 examples 哈希全同，共 296MB） |
 
 **本仓库不提供可调用的后端服务。** 19 个端点在本地运行且无鉴权（CORS 仅放行本机 8000-8002），**刻意未对外暴露**。若将来要部署，必须先加 API Key 鉴权、限制 CORS、换独立密钥。
 
@@ -80,14 +80,24 @@
 ├── api/context.json                 ← 给 AI：结构化事实
 ├── agent_b_report.md                ← 旧 Streamlit 单进程站的只读逆向报告
 ├── 外部知识源地图_AI新闻摘要内容取舍.md ← FRAME / Self-Planning / DPP 等调研
-└── agent_a_rebuild_v2/              ← 主版本（现行运行代码）
+└── agent_a_rebuild_v2/              ← 主版本（现行运行代码，96MB）
     ├── backend/   21 个 py          ← FastAPI 后端与生成器
     ├── tools/     42 个 py          ← 审计、评测与构建脚本
-    ├── tests/     6 个脚本          ← 回归测试（纯标准库，不需 pytest）+ runs/ 历史记录
+    ├── tests/     7 个脚本          ← 回归测试（纯标准库，不需 pytest）+ runs/ 历史记录
     ├── frontend/                    ← 静态前端
     ├── scripts/                     ← 辅助脚本
+    ├── data/                        ← 语料 64M / 格式样例 4.3M / 范文 3.4M / 缓存 25M
     └── docs/       60 篇            ← 方法论文档、诊断记录、评测报告
 ```
+
+> **2026-12-05 清理说明**：两个历史版本目录（296MB）、`data/examples/` 原始 docx（147MB）、
+> 以及 `D:/灵码` 整个老站（2.8GB）均已删除。
+>
+> **`data/examples/` 里的 41 份 docx 仍在**（从老站复制回来的），但做了「剥字体」处理：
+> 原文件 147MB 里 99% 是 docx 嵌入的中文字体（`word/fonts/*.odttf` 共 293MB 未压缩），
+> 剥掉后 **146.6MB → 3.4MB**，正文内容一字未变（实测重建后 951 / 743 / 208 三个数与处理前完全一致）。
+>
+> **系统现在完全自包含，不依赖任何项目外目录。**
 
 ---
 

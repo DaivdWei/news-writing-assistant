@@ -13,11 +13,45 @@ from typing import Any
 # 写锁：防止并发写入同一文件时临时文件互相覆盖或写出损坏内容
 _write_lock = threading.Lock()
 
+# ── 读取缓存（2026-12-05 加）──
+# 为什么：memory.json 1.83M，单次生成里被 load_json 完整读 4 次
+# （memory_store.py:68/82/98/108），每次都要从磁盘解析整份 JSON。
+# 照 example_loader._load_corpus_cached 的写法加一层 mtime 缓存：
+# 文件没变就直接返回内存里的对象，变了才重新解析。
+# ⚠️ 必须返回**深拷贝或只读使用**——目前调用方都是只读遍历，
+#    这里用 mtime 失效已足够；若将来有人就地修改返回值，需改为 deepcopy。
+_read_cache: dict = {}
+_read_cache_lock = threading.Lock()
+
+
+def _load_json_mtime_cached(path: Path, default: Any) -> Any:
+    """按 (路径, mtime, size) 缓存解析结果，避免重复读取大文件。"""
+    try:
+        st = path.stat()
+        key = str(path)
+        sig = (st.st_mtime_ns, st.st_size)
+        with _read_cache_lock:
+            hit = _read_cache.get(key)
+            if hit and hit[0] == sig:
+                return hit[1]
+        data = json.loads(path.read_text(encoding='utf-8'))
+        with _read_cache_lock:
+            _read_cache[key] = (sig, data)
+        return data
+    except Exception:
+        return default if default is not None else {}
+
 
 def load_json(path: Path, default: Any = None) -> Any:
-    """读取 JSON，文件不存在或损坏时返回 default"""
+    """读取 JSON，文件不存在或损坏时返回 default
+
+    大文件走 mtime 缓存（见上方 `_read_cache`）；小文件仍直接读，
+    避免缓存字典无限增长。
+    """
     try:
         if path.exists():
+            if path.stat().st_size > 200_000:      # >200KB 才走缓存
+                return _load_json_mtime_cached(path, default)
             return json.loads(path.read_text(encoding='utf-8'))
     except Exception:
         pass

@@ -63,6 +63,13 @@ class LLMClient:
             "model": model or self.model,
             "messages": messages,
             "temperature": temperature,
+            # 2026-12-04 加：**必须显式给 max_tokens**，不能依赖服务端默认。
+            # 实测 qwen4-max 是推理模型，推理过程先消耗 completion 额度：
+            #   max_tokens=1024 → 推理吃掉全部 1024，**答案输出 0 字**（静默空返回）
+            #   max_tokens=2048 → 推理 1072，答案 716 字 ✅
+            #   不传（默认）  → 推理 601，答案 702 字（当前够用，但长文/复杂任务有风险）
+            # 生成摘要的场景推理约 100 token，给 4096 有 40 倍余量，不会因额度被截断。
+            "max_tokens": int(__import__('os').environ.get('LLM_MAX_TOKENS', '4096')),
         }
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(

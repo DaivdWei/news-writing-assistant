@@ -42,7 +42,12 @@ def run_one(it):
                 # chars_after_retry 在未触发时是本条最终字数，便于两组直接对比。
                 "length_overflow_retried": r.get("length_overflow_retried", False),
                 "chars_before_retry": r.get("chars_before_retry", 0),
-                "chars_after_retry": r.get("chars_after_retry", 0)}
+                "chars_after_retry": r.get("chars_after_retry", 0),
+                # 2026-12-04 加：审稿前的初稿快照。
+                # 为什么必须存：跨运行对比不可靠（模型有随机性，实测 A/B 两组
+                # 37 条里 0 条相同、字数差中位 19 字），只有同一次运行内的
+                # 「初稿 vs 改后稿」才可比。
+                "gen_before_review": summary_of(r.get("gen_before_review", ""))}
     except Exception as e:
         return {"id": it["id"], "gen": "", "error": f"{type(e).__name__}: {e}"}
 
@@ -58,6 +63,13 @@ def main():
     args = ap.parse_args()
     set_path = CACHE / args.set
     items = json.loads(set_path.read_text(encoding="utf-8"))
+    # 2026-12-04：跳过标了 multi_source 的条目。
+    # 为什么：多源合并是编辑后期整合的，系统只会遇到单源稿；
+    # 跑多源稿等于白花一次调用，且必然"漏第二条新闻"（假问题）。
+    _before = len(items)
+    items = [x for x in items if not x.get("multi_source")]
+    if len(items) != _before:
+        print(f"跳过 {_before - len(items)} 条多源合并稿")
     if args.limit:
         items = items[:args.limit]
     print(f"样本 {len(items)} 篇（并行 2，避免百炼限流）tag={args.tag} set={args.set}\n")

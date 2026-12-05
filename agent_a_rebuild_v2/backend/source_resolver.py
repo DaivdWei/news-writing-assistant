@@ -67,6 +67,10 @@ CENTRAL_MEDIA = {
     # 上游回退 meta author，把记者名「蔡东海」当成了媒体名。
     # 实测 v4-074：编辑写「据中国日报网发表评论性文章称」，
     # 系统写成「据蔡东海发表评论性文章称」——记者名当媒体名，是硬伤。
+    # 2026-12-05 加：中国青年报（中青在线）域名。
+    # 实测踩坑：语料库 7 条 source_raw 存成了作者名（「潘圆,宁迪,王国强」），
+    # URL 全是 s.cyol.com，但域名表没配，detect 返回裸域名，导致修复被跳过。
+    'cyol.com': '中国青年报', 's.cyol.com': '中国青年报', 'zqb.cyol.com': '中国青年报',
     'chinadaily.com.cn': '中国日报网', 'cn.chinadaily.com.cn': '中国日报网',
     'chinadaily.com': '中国日报网', 'global.chinadaily.com.cn': '中国日报网',
     'economicdaily.cn': '经济日报', 'ce.cn': '中国经济网', 'jjckb.cn': '经济参考报',
