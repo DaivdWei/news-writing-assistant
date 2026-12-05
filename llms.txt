@@ -1,94 +1,125 @@
 # 新闻写作助手（agent_a_rebuild_v2）
 # 面向高校毕业生就业舆情简报的写作与摘要生成系统。
-# AI 读本仓库前请先读 AI_CONTEXT.md；提方案前必读 docs/已否决方案.md（18 条死路）。
+# AI 读本仓库前请先读 AI_CONTEXT.md；提方案前必读 docs/已否决方案.md（22 条死路）。
 
-> [AI 上下文入口](AI_CONTEXT.md)：项目是什么、卡在哪、请你回答的五个问题
-> [结构化事实](api/context.json)：19 个 API 端点、语料统计、11 项问题、60 篇文档索引、评测基线
+> [AI 上下文入口](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/AI_CONTEXT.md)：项目是什么、卡在哪、请你回答的六个问题
+> [结构化事实](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/api/context.json)：19 个 API 端点、语料统计、11 项问题、96 篇文档索引、评测基线、11 条自我纠正
+> [可直接使用的提示词](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/%E7%BB%99GPT%E7%9A%84%E6%8F%90%E7%A4%BA%E8%AF%8D.md)：三版
+
+> ⚠️ 所有链接均为 raw 纯文本直链，路径含中文时已做 URL 百分号编码（未编码一律 404）。
 
 ## 提方案前必读
-- [元规则（最高准则，5 条）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%83%E8%A7%84%E5%88%99.md)
-- [已否决方案 18 条 + 测量口径陷阱 + 已证伪的病因假说](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%B7%B2%E5%90%A6%E5%86%B3%E6%96%B9%E6%A1%88.md)
-- [问题总清单（11 项，P0/P1/P2）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E9%97%AE%E9%A2%98%E6%80%BB%E6%B8%85%E5%8D%95.md)
-- [摘要生成规范（五条铁律 + 838 条语料分析）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/data/summary_spec/%E6%91%98%E8%A6%81%E7%94%9F%E6%88%90%E8%A7%84%E8%8C%83.md)
-- [信息点抽取规范](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%BF%A1%E6%81%AF%E7%82%B9%E6%8A%BD%E5%8F%96%E8%A7%84%E8%8C%83.md)
+- [元规则（最高准则 · 凌驾本文其余一切）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%83%E8%A7%84%E5%88%99.md)
+- [已否决方案清单（10KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%B7%B2%E5%90%A6%E5%86%B3%E6%96%B9%E6%A1%88.md)
+- [问题总清单 · 2026-12-03（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E9%97%AE%E9%A2%98%E6%80%BB%E6%B8%85%E5%8D%95.md)
+- [系统流程全貌与问题清单（2026-12-04）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E6%B5%81%E7%A8%8B%E5%85%A8%E8%B2%8C%E4%B8%8E%E9%97%AE%E9%A2%98%E6%B8%85%E5%8D%95.md)
+- [摘要生成规范（v2 · 基于 838 条「原文 + 摘要」全量语料分析）（36KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/data/summary_spec/%E6%91%98%E8%A6%81%E7%94%9F%E6%88%90%E8%A7%84%E8%8C%83.md)
+- [信息点抽取规范（11KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%BF%A1%E6%81%AF%E7%82%B9%E6%8A%BD%E5%8F%96%E8%A7%84%E8%8C%83.md)
+- [规则设计原则（11KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%A7%84%E5%88%99%E8%AE%BE%E8%AE%A1%E5%8E%9F%E5%88%99.md)
+- [结论自检清单（每次给结论前必填）（3KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BB%93%E8%AE%BA%E8%87%AA%E6%A3%80%E6%B8%85%E5%8D%95.md)
+
+## 本轮（12-04/12-05）改了什么
+- [清理与代码优化：最终交付（2026-12-05）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E6%B8%85%E7%90%86%E4%B8%8E%E4%BC%98%E5%8C%96%E6%9C%80%E7%BB%88%E4%BA%A4%E4%BB%98.md)
+- [生成端取舍改造：完整验证结论（2026-12-05）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E7%94%9F%E6%88%90%E7%AB%AF%E5%8F%96%E8%88%8D%E6%94%B9%E9%80%A0%E7%BB%93%E8%AE%BA.md)
+- [穷尽式清理：四步执行记录（2026-12-05）（11KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E5%9B%9B%E6%AD%A5%E6%89%A7%E8%A1%8C%E8%AE%B0%E5%BD%95.md)
+- [穷尽式清理：红蓝辩论最终汇总（2026-12-05）（8KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E7%A9%B7%E5%B0%BD%E5%BC%8F%E6%B8%85%E7%90%86%E6%9C%80%E7%BB%88%E6%B1%87%E6%80%BB.md)
+- [清理与优化：两位专家结论 + 我的核实（2026-12-05）（9KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E6%B8%85%E7%90%86%E4%B8%8E%E4%BC%98%E5%8C%96%E6%80%BB%E6%96%B9%E6%A1%88.md)
+- [全流程穷尽式清点：哪些该改、哪些不该改（2026-12-05）（8KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E5%85%A8%E6%B5%81%E7%A8%8B%E7%A9%B7%E5%B0%BD%E5%BC%8F%E6%B8%85%E7%82%B9.md)
+- [蓝队：全流程穷尽式逐条核查（2026-12-05）（19KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E8%93%9D%E9%98%9F-%E7%A9%B7%E5%B0%BD%E5%BC%8F%E9%80%90%E6%9D%A1%E6%A0%B8%E6%9F%A5.md)
+- [我的独立核查（专家辩论进行中，2026-12-05）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E6%88%91%E7%9A%84%E7%8B%AC%E7%AB%8B%E6%A0%B8%E6%9F%A5-%E6%B8%85%E7%90%86%E4%B8%8E%E6%8F%90%E7%A4%BA%E8%AF%8D.md)
+- [我自己的独立核查（2026-12-05，多 Agent 辩论进行中）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E6%88%91%E8%87%AA%E5%B7%B1%E7%9A%84%E7%8B%AC%E7%AB%8B%E6%A0%B8%E6%9F%A5.md)
+- [「先形成一句话判断」落地记录（2026-12-04）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%85%88%E5%88%A4%E6%96%AD%E6%96%B9%E6%A1%88%E8%90%BD%E5%9C%B0.md)
+- [多 Agent 辩论核查最终报告（2026-12-04）（14KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%A4%9AAgent%E8%BE%A9%E8%AE%BA%E6%A0%B8%E6%9F%A5%E6%8A%A5%E5%91%8A.md)
+- [三份外部诊断的核对与实测 · 2026-12-04（7KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E4%B8%89%E4%BB%BD%E8%AF%8A%E6%96%AD%E6%A0%B8%E5%AF%B9%E4%B8%8E%E5%AE%9E%E6%B5%8B.md)
+
+## 我推翻过的判断
+- [「会改瘦」最终诊断：**是长度表本身偏长，不是模型写超**（2026-12-04 → 12-05 修订）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E4%BC%9A%E6%94%B9%E7%98%A6%E6%9C%80%E7%BB%88%E8%AF%8A%E6%96%AD.md)
+- [「会改瘦」诊断（2026-12-04）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E4%BC%9A%E6%94%B9%E7%98%A6%E8%AF%8A%E6%96%AD.md)
+- [自查：我上一轮的判断有多少是错的（2026-12-02 15:05）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%87%AA%E6%9F%A5-%E6%88%91%E4%B8%8A%E4%B8%80%E8%BD%AE%E7%9A%84%E5%88%A4%E6%96%AD%E9%94%99%E5%9C%A8%E5%93%AA.md)
+- [三方对齐：我的判断错了，真问题是"取舍错位"（2026-12-02 15:20）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%B8%89%E6%96%B9%E5%AF%B9%E9%BD%90-%E6%88%91%E7%9A%84%E5%88%A4%E6%96%AD%E9%94%99%E4%BA%86.md)
+- [逐条读原文（C 组 39 条）· 含我自己的误判纠正（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E9%80%90%E6%9D%A1%E8%AF%BB%E5%8E%9F%E6%96%87-%E7%BA%A0%E9%94%99.md)
+- [项目阶段总结与下一步计划 · 2026-12-04 凌晨（11KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E9%98%B6%E6%AE%B5%E6%80%BB%E7%BB%93%E4%B8%8E%E4%B8%8B%E4%B8%80%E6%AD%A5%E8%AE%A1%E5%88%92.md)
+- [病根修正：模型抄的是小标题，丢的是小标题下面的内容（2026-12-02 02:45）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%97%85%E6%A0%B9%E4%BF%AE%E6%AD%A3-%E6%8A%84%E5%B0%8F%E6%A0%87%E9%A2%98.md)
+- [病根定位：模型在"写作那一步"把具体降级成抽象（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%97%85%E6%A0%B9%E5%AE%9A%E4%BD%8D-%E6%8A%BD%E8%B1%A1%E5%8C%96.md)
+- [明天开工清单 · 2026-12-05（7KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%98%8E%E5%A4%A9%E5%BC%80%E5%B7%A5%E6%B8%85%E5%8D%95.md)
+
+## 闸门与硬边界
+- [九道闸门逐个定性：哪些该改成模型判断（2026-12-05）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E4%B9%9D%E9%81%93%E9%97%B8%E9%97%A8%E5%AE%9A%E6%80%A7.md)
+- [闸门分类：硬边界 vs 软判断（2026-12-04）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E9%97%B8%E9%97%A8%E5%88%86%E7%B1%BB-%E7%A1%AC%E8%BE%B9%E7%95%8C%E4%B8%8E%E8%BD%AF%E5%88%A4%E6%96%AD.md)
+- [形式硬边界实现（2026-12-04）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%BD%A2%E5%BC%8F%E7%A1%AC%E8%BE%B9%E7%95%8C%E5%AE%9E%E7%8E%B0.md)
+- [本轮进展：找到"闸门没开"这个真因 · 2026-12-03（3KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E9%97%B8%E9%97%A8%E4%BF%AE%E5%A4%8D.md)
+- [从 1324 条历史输出里挖硬边界（2026-12-04）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%8E%86%E5%8F%B2%E6%95%B0%E6%8D%AE%E6%8C%96%E7%A1%AC%E8%BE%B9%E7%95%8C.md)
+- [「精简」的严格定义 · 2026-12-04（15KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E7%B2%BE%E7%AE%80%E7%9A%84%E4%B8%A5%E6%A0%BC%E5%AE%9A%E4%B9%89.md)
+
+## 审稿环节
+- [审稿 v3：从「列举错误类型」改成「逐句找原文依据」（2026-12-04）（8KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%AE%A1%E7%A8%BFv3-%E9%80%90%E5%8F%A5%E5%AF%B9%E8%B4%A8.md)
+- [审稿三步：正则标记 → 形式审判 → 语义审判（2026-12-04）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%AE%A1%E7%A8%BF%E4%B8%89%E6%AD%A5-%E6%AD%A3%E5%88%99%E6%A0%87%E8%AE%B0%E4%B8%8E%E5%8F%8CAI%E5%AE%A1%E5%88%A4.md)
+- [审稿环节验证方案（2026-12-04）（12KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%AE%A1%E7%A8%BF%E9%AA%8C%E8%AF%81%E6%96%B9%E6%A1%88.md)
+- [审稿本来就能抓到「立场被改」（2026-12-04）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%AE%A1%E7%A8%BF%E8%83%BD%E6%8A%93%E5%88%B0%E7%AB%8B%E5%9C%BA%E6%94%B9%E5%8A%A8.md)
+- [两段式 + 审稿环节实验（2026-12-04）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E4%B8%A4%E6%AE%B5%E5%BC%8F%E4%B8%8E%E5%AE%A1%E7%A8%BF%E7%8E%AF%E8%8A%82%E5%AE%9E%E9%AA%8C.md)
 
 ## 诊断与裁决
-- [三方诊断对齐：真症结](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%B8%89%E6%96%B9%E8%AF%8A%E6%96%AD%E5%AF%B9%E9%BD%90-%E7%9C%9F%E7%97%87%E7%BB%93.md)
-- [三方对齐：我的判断错了](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%B8%89%E6%96%B9%E5%AF%B9%E9%BD%90-%E6%88%91%E7%9A%84%E5%88%A4%E6%96%AD%E9%94%99%E4%BA%86.md)
-- [判断闸门：两队裁决](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8-%E4%B8%A4%E9%98%9F%E8%A3%81%E5%86%B3.md)
-- [判断闸门 v8：执行与验证结果](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8v8-%E6%89%A7%E8%A1%8C%E4%B8%8E%E9%AA%8C%E8%AF%81%E7%BB%93%E6%9E%9C.md)
-- [判断闸门裁决 + 一个真 bug 的修复](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8%E8%A3%81%E5%86%B3%E4%B8%8Ebug%E4%BF%AE%E5%A4%8D.md)
-- [规则设计原则](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%A7%84%E5%88%99%E8%AE%BE%E8%AE%A1%E5%8E%9F%E5%88%99.md)
-- [信息点抽取规范](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%BF%A1%E6%81%AF%E7%82%B9%E6%8A%BD%E5%8F%96%E8%A7%84%E8%8C%83.md)
-- [结论自检清单](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BB%93%E8%AE%BA%E8%87%AA%E6%A3%80%E6%B8%85%E5%8D%95.md)
+- [三方诊断对齐：症结不在"取舍"（2026-12-02 15:40）（8KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%B8%89%E6%96%B9%E8%AF%8A%E6%96%AD%E5%AF%B9%E9%BD%90-%E7%9C%9F%E7%97%87%E7%BB%93.md)
+- [判断闸门：两队裁决（2026-12-02 14:25）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8-%E4%B8%A4%E9%98%9F%E8%A3%81%E5%86%B3.md)
+- [判断闸门 v8：执行与验证结果（2026-12-02 15:50）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8v8-%E6%89%A7%E8%A1%8C%E4%B8%8E%E9%AA%8C%E8%AF%81%E7%BB%93%E6%9E%9C.md)
+- [判断闸门裁决 + 一个真 bug 的修复（2026-12-02 14:35）（3KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8%E8%A3%81%E5%86%B3%E4%B8%8Ebug%E4%BF%AE%E5%A4%8D.md)
+- [治本方案：两队裁决 + 我的实测（2026-12-02 02:25）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%B2%BB%E6%9C%AC%E6%96%B9%E6%A1%88-%E4%B8%A4%E9%98%9F%E8%A3%81%E5%86%B3%E4%B8%8E%E5%AE%9E%E6%B5%8B.md)
+- [总纲：从调研到执行的完整路线（2026-12-02 14:10）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%80%BB%E7%BA%B2-%E4%BB%8E%E8%B0%83%E7%A0%94%E5%88%B0%E6%89%A7%E8%A1%8C.md)
+- [内容质量再进一步的路径全盘比较（2026-12-02）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84%E5%85%A8%E7%9B%98%E6%AF%94%E8%BE%83.md)
+- [主导核查发现（2026-12-04，多 Agent 调研进行中）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E4%B8%BB%E5%AF%BC%E6%A0%B8%E6%9F%A5%E5%8F%91%E7%8E%B0.md)
 
-## 量化数据
-- [结构量化（25KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E7%BB%93%E6%9E%84%E9%87%8F%E5%8C%96.md)
-- [评述判断量化（17KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E8%AF%84%E8%BF%B0%E5%88%A4%E6%96%AD%E9%87%8F%E5%8C%96.md)
-- [人工读原文发现的问题（30 条样本）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E4%BA%BA%E5%B7%A5%E8%AF%BB%E5%8E%9F%E6%96%87%E5%8F%91%E7%8E%B0.md)
-- [内容质量诊断：读 5 篇原文后的真实差距](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%86%85%E5%AE%B9%E8%B4%A8%E9%87%8F%E8%AF%8A%E6%96%AD-%E8%AF%BB%E5%8E%9F%E6%96%87.md)
-- [50 篇全量验收结果](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/50%E7%AF%87%E5%85%A8%E9%87%8F%E9%AA%8C%E6%94%B6%E7%BB%93%E6%9E%9C.md)
-- [无回声验收：系统真实水平](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%97%A0%E5%9B%9E%E5%A3%B0%E9%AA%8C%E6%94%B6-%E7%9C%9F%E5%AE%9E%E6%B0%B4%E5%B9%B3.md)
-- [系统完成度与写作质量评估](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03%E7%B3%BB%E7%BB%9F%E8%AF%84%E4%BC%B0%E6%8A%A5%E5%91%8A.md)
-- [编辑取舍画像](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BC%96%E8%BE%91%E5%8F%96%E8%88%8D%E7%94%BB%E5%83%8F.md)
-- [相似度的三层判断法](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%9B%B8%E4%BC%BC%E5%BA%A6%E4%B8%89%E5%B1%82%E5%88%A4%E6%96%AD%E6%B3%95.md)
+## 量化数据与人工核查
+- [「编辑摘要有措施骨架 / 系统是数据平铺」假设的结构量化验证（25KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E7%BB%93%E6%9E%84%E9%87%8F%E5%8C%96.md)
+- [评述类「事实多、判断少」量化验证（17KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E8%AF%84%E8%BF%B0%E5%88%A4%E6%96%AD%E9%87%8F%E5%8C%96.md)
+- [人工读原文发现的问题（30条样本）（11KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E4%BA%BA%E5%B7%A5%E8%AF%BB%E5%8E%9F%E6%96%87%E5%8F%91%E7%8E%B0.md)
+- [第三批 20 条人工阅读记录（v4-041 ~ v4-060）（7KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E7%AC%AC%E4%B8%89%E6%89%B920%E6%9D%A1%E4%BA%BA%E5%B7%A5%E9%98%85%E8%AF%BB.md)
+- [20 条逐条读原文：内容质量实录（2026-12-05）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-20%E6%9D%A1%E9%80%90%E6%9D%A1%E8%AF%BB%E5%8E%9F%E6%96%87.md)
+- [20 条盲测确认：长度控制总体没问题（2026-12-05）（2KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-20%E6%9D%A1%E7%9B%B2%E6%B5%8B%E7%A1%AE%E8%AE%A4.md)
+- [内容质量诊断：读 5 篇原文后的真实差距（2026-12-02 01:55）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%86%85%E5%AE%B9%E8%B4%A8%E9%87%8F%E8%AF%8A%E6%96%AD-%E8%AF%BB%E5%8E%9F%E6%96%87.md)
+- [50 篇全量验收结果（2026-12-02 15:55）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/50%E7%AF%87%E5%85%A8%E9%87%8F%E9%AA%8C%E6%94%B6%E7%BB%93%E6%9E%9C.md)
+- [阶段 2 结论：编辑取舍画像（评测基准，不进生成提示词）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BC%96%E8%BE%91%E5%8F%96%E8%88%8D%E7%94%BB%E5%83%8F.md)
+- [取舍规律观察（人工判断参照）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%8F%96%E8%88%8D%E8%A7%84%E5%BE%8B%E8%A7%82%E5%AF%9F.md)
 
-## 实验与裁决记录
-- [关键实验：长文不分块（全文直给）的效果](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%AE%9E%E9%AA%8C-%E9%95%BF%E6%96%87%E4%B8%8D%E5%88%86%E5%9D%97%E7%9A%84%E6%95%88%E6%9E%9C.md)
-- [路径 B 实验结果与最终裁决](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84B-%E5%AE%9E%E9%AA%8C%E7%BB%93%E6%9E%9C%E4%B8%8E%E8%A3%81%E5%86%B3.md)
-- [路径全盘比较](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84%E5%85%A8%E7%9B%98%E6%AF%94%E8%BE%83.md)
-- [治本方案：两队裁决 + 实测](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%B2%BB%E6%9C%AC%E6%96%B9%E6%A1%88-%E4%B8%A4%E9%98%9F%E8%A3%81%E5%86%B3%E4%B8%8E%E5%AE%9E%E6%B5%8B.md)
-- [强制引用方案：红队否证成立](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%BC%BA%E5%88%B6%E5%BC%95%E7%94%A8-%E5%90%A6%E8%AF%81%E4%B8%8E%E8%BD%AC%E5%90%91.md)
-- [精简提示词：严格对比结论](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D-%E4%B8%A5%E6%A0%BC%E5%AF%B9%E6%AF%94%E7%BB%93%E8%AE%BA.md)
-- [微调可行性裁决](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%BE%AE%E8%B0%83%E5%8F%AF%E8%A1%8C%E6%80%A7%E8%A3%81%E5%86%B3.md)
-- [版式说明实验结果](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%89%88%E5%BC%8F%E8%AF%B4%E6%98%8E%E5%AE%9E%E9%AA%8C%E7%BB%93%E6%9E%9C.md)
-- [病根修正：模型抄的是小标题](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%97%85%E6%A0%B9%E4%BF%AE%E6%AD%A3-%E6%8A%84%E5%B0%8F%E6%A0%87%E9%A2%98.md)
-- [病根定位：写作那一步把具体降级成抽象](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%97%85%E6%A0%B9%E5%AE%9A%E4%BD%8D-%E6%8A%BD%E8%B1%A1%E5%8C%96.md)
-- [红队第二轮：四个洞的核实](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BA%A2%E9%98%9F%E7%AC%AC%E4%BA%8C%E8%BD%AE-%E5%9B%9B%E4%B8%AA%E6%B4%9E%E7%9A%84%E6%A0%B8%E5%AE%9E.md)
-- [红队第三轮核实](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BA%A2%E9%98%9F%E7%AC%AC%E4%B8%89%E8%BD%AE%E6%A0%B8%E5%AE%9E.md)
-- [自查：我上一轮的判断错在哪](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%87%AA%E6%9F%A5-%E6%88%91%E4%B8%8A%E4%B8%80%E8%BD%AE%E7%9A%84%E5%88%A4%E6%96%AD%E9%94%99%E5%9C%A8%E5%93%AA.md)
+## 入料与信源
+- [入料体检（2026-12-03）—— `backend/inflow_check.py`（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E5%85%A5%E6%96%99%E4%BD%93%E6%A3%80.md)
+- [🔴 信源修复为什么没生效（2026-12-04 自查发现）（2KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E4%BF%A1%E6%BA%90%E4%BF%AE%E5%A4%8D%E4%B8%BA%E4%BD%95%E5%A4%B1%E6%95%88.md)
+- [剔除多源合并稿（2026-12-04）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%89%94%E9%99%A4%E5%A4%9A%E6%BA%90%E7%A8%BF.md)
+- [信息源地图（自动导出 + 人工补全）（8KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%AA%92%E4%BD%93%E4%BF%A1%E6%BA%90%E6%B8%85%E5%8D%95.md)
+- [素材库主流媒体盘点报告（17KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/data/%E4%B8%BB%E6%B5%81%E5%AA%92%E4%BD%93%E7%9B%98%E7%82%B9.md)
 
-## 抓取与入料
-- [入料体检：backend/inflow_check.py](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E5%85%A5%E6%96%99%E4%BD%93%E6%A3%80.md)
-- [信息源地图（媒体信源清单）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%AA%92%E4%BD%93%E4%BF%A1%E6%BA%90%E6%B8%85%E5%8D%95.md)
-- [全部设想汇总与可行性评估](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%A8%E9%83%A8%E8%AE%BE%E6%83%B3%E6%B1%87%E6%80%BB%E4%B8%8E%E5%8F%AF%E8%A1%8C%E6%80%A7.md)
+## 总纲与执行方案
+- [执行方案与护栏（用户 2026-12-02 拍板 v2 后定稿）（3KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%89%A7%E8%A1%8C%E6%96%B9%E6%A1%88%E4%B8%8E%E6%8A%A4%E6%A0%8F.md)
+- [2026-12-02 系统升级记录（用户外出期间自主推进）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-02%E5%8D%87%E7%BA%A7%E8%AE%B0%E5%BD%95.md)
+- [第二轮：内容质量提升（2026-12-02 晚）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-02%E7%AC%AC%E4%BA%8C%E8%BD%AE-%E5%86%85%E5%AE%B9%E8%B4%A8%E9%87%8F.md)
+- [本轮改动全景 · 2026-12-03（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E6%9C%AC%E8%BD%AE%E6%88%90%E6%9E%9C%E5%85%A8%E6%99%AF.md)
+- [本轮修复总报告 · 2026-12-03（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E6%9C%AC%E8%BD%AE%E4%BF%AE%E5%A4%8D%E6%80%BB%E6%8A%A5%E5%91%8A.md)
+- [第三轮：取舍问题攻坚（2026-12-03 凌晨）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03%E7%AC%AC%E4%B8%89%E8%BD%AE-%E5%8F%96%E8%88%8D%E6%94%BB%E5%9D%9A.md)
+- [A/B/C 三方案可行性论证 · 2026-12-03（7KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-ABC%E6%96%B9%E6%A1%88%E5%8F%AF%E8%A1%8C%E6%80%A7.md)
+- [B+C 完成报告（最终版）· 2026-12-03（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-BC%E5%AE%8C%E6%88%90%E6%8A%A5%E5%91%8A.md)
+- [系统完成度与写作质量评估 · 2026-12-03 凌晨（7KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03%E7%B3%BB%E7%BB%9F%E8%AF%84%E4%BC%B0%E6%8A%A5%E5%91%8A.md)
 
-## 代码入口
-- [后端主入口：backend/main.py（19 个 API 端点）](agent_a_rebuild_v2/backend/main.py)
-- [生成器：backend/generator.py](agent_a_rebuild_v2/backend/generator.py)
-- [抓取：backend/crawler.py](agent_a_rebuild_v2/backend/crawler.py)
-- [信源归一：backend/source_resolver.py](agent_a_rebuild_v2/backend/source_resolver.py)
-- [Few-shot 检索：backend/fewshot.py](agent_a_rebuild_v2/backend/fewshot.py)
-- [语料构建：build_corpus.py](agent_a_rebuild_v2/build_corpus.py)
-- [测试：tests/](agent_a_rebuild_v2/tests)
-
-## 其他
-- [项目 README（30KB，最全）](agent_a_rebuild_v2/README.md)
-- [旧 Streamlit 站逆向报告](agent_b_report.md)
-- [外部知识源地图：AI 新闻摘要内容取舍](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/%E5%A4%96%E9%83%A8%E7%9F%A5%E8%AF%86%E6%BA%90%E5%9C%B0%E5%9B%BE_AI%E6%96%B0%E9%97%BB%E6%91%98%E8%A6%81%E5%86%85%E5%AE%B9%E5%8F%96%E8%88%8D.md)
-
-## 计划与执行记录
-- [总纲：从调研到执行的完整路线](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%80%BB%E7%BA%B2-%E4%BB%8E%E8%B0%83%E7%A0%94%E5%88%B0%E6%89%A7%E8%A1%8C.md)
-- [执行方案与护栏](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%89%A7%E8%A1%8C%E6%96%B9%E6%A1%88%E4%B8%8E%E6%8A%A4%E6%A0%8F.md)
-- [总预案（待确认）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%80%BB%E9%A2%84%E6%A1%88-%E5%BE%85%E7%A1%AE%E8%AE%A4.md)
-- [最终预案（调研后修订版）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E9%A2%84%E6%A1%88-%E5%BE%85%E7%A1%AE%E8%AE%A4.md)
-- [方案：判断闸门 v3](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%96%B9%E6%A1%88-%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8v3.md)
-- [最终行动方案 20261202-1520](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E8%A1%8C%E5%8A%A8%E6%96%B9%E6%A1%88-20261202-1520.md)
-- [第 1-2 步执行结果](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%AC%AC1-2%E6%AD%A5%E6%89%A7%E8%A1%8C%E7%BB%93%E6%9E%9C.md)
-- [A/B/C 三方案可行性论证](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-ABC%E6%96%B9%E6%A1%88%E5%8F%AF%E8%A1%8C%E6%80%A7.md)
-- [B+C 完成报告（最终版）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-BC%E5%AE%8C%E6%88%90%E6%8A%A5%E5%91%8A.md)
-- [本轮改动全景](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E6%9C%AC%E8%BD%AE%E6%88%90%E6%9E%9C%E5%85%A8%E6%99%AF.md)
-- [本轮修复总报告](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E6%9C%AC%E8%BD%AE%E4%BF%AE%E5%A4%8D%E6%80%BB%E6%8A%A5%E5%91%8A.md)
-- [本轮进展：找到"闸门没开"这个真因](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E9%97%B8%E9%97%A8%E4%BF%AE%E5%A4%8D.md)
-- [第三轮：取舍问题攻坚](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03%E7%AC%AC%E4%B8%89%E8%BD%AE-%E5%8F%96%E8%88%8D%E6%94%BB%E5%9D%9A.md)
-- [本轮完整交付报告 20261202](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%AC%E8%BD%AE%E4%BA%A4%E4%BB%98%E6%8A%A5%E5%91%8A-20261202.md)
-- [2026-12-02 系统升级记录](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-02%E5%8D%87%E7%BA%A7%E8%AE%B0%E5%BD%95.md)
-- [第二轮：内容质量提升](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-02%E7%AC%AC%E4%BA%8C%E8%BD%AE-%E5%86%85%E5%AE%B9%E8%B4%A8%E9%87%8F.md)
-- [最终裁决：验收集先清洗，overflow 只观测](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E8%A3%81%E5%86%B3-%E9%AA%8C%E6%94%B6%E9%9B%86%E6%B8%85%E6%B4%97%E4%B8%8Eoverflow%E8%A7%82%E6%B5%8B.md)
-- [全新样本验证结果](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%A8%E6%96%B0%E6%A0%B7%E6%9C%AC%E9%AA%8C%E8%AF%81%E7%BB%93%E6%9E%9C.md)
-- [最终结论：精简提示词的价值与边界](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E7%BB%93%E8%AE%BA-%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D%E7%9A%84%E4%BB%B7%E5%80%BC%E4%B8%8E%E8%BE%B9%E7%95%8C.md)
-- [精简提示词：实测结论](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D-%E5%AE%9E%E6%B5%8B%E7%BB%93%E8%AE%BA.md)
-- [路径 B（长句范本）裁决](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84B-%E9%95%BF%E5%8F%A5%E8%8C%83%E6%9C%AC%E8%A3%81%E5%86%B3.md)
-- [阶段 3 结论：纯判断实验](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E9%98%B6%E6%AE%B53-%E7%BA%AF%E5%88%A4%E6%96%AD%E5%AE%9E%E9%AA%8C%E7%BB%93%E8%AE%BA.md)
-- [阶段 4 结论：新闻眼前置实验](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E9%98%B6%E6%AE%B54-%E6%96%B0%E9%97%BB%E7%9C%BC%E5%AE%9E%E9%AA%8C%E7%BB%93%E8%AE%BA.md)
-- [取舍规律观察（人工判断参照）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%8F%96%E8%88%8D%E8%A7%84%E5%BE%8B%E8%A7%82%E5%AF%9F.md)
+## 其余文档（按文件名）
+- [全新样本验证结果（2026-12-02 18:25）（3KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%A8%E6%96%B0%E6%A0%B7%E6%9C%AC%E9%AA%8C%E8%AF%81%E7%BB%93%E6%9E%9C.md)
+- [全部设想汇总与可行性评估（2026-12-02）（9KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%A8%E9%83%A8%E8%AE%BE%E6%83%B3%E6%B1%87%E6%80%BB%E4%B8%8E%E5%8F%AF%E8%A1%8C%E6%80%A7.md)
+- [关键实验：长文不分块（全文直给）的效果（2026-12-02 15:00）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%AE%9E%E9%AA%8C-%E9%95%BF%E6%96%87%E4%B8%8D%E5%88%86%E5%9D%97%E7%9A%84%E6%95%88%E6%9E%9C.md)
+- [强制引用方案：红队否证成立，D4 放弃（2026-12-02 02:40）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%BC%BA%E5%88%B6%E5%BC%95%E7%94%A8-%E5%90%A6%E8%AF%81%E4%B8%8E%E8%BD%AC%E5%90%91.md)
+- [微调（仿 Jev）可行性裁决 —— 2026-12-02（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%BE%AE%E8%B0%83%E5%8F%AF%E8%A1%8C%E6%80%A7%E8%A3%81%E5%86%B3.md)
+- [总预案（待用户确认后执行）（7KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%80%BB%E9%A2%84%E6%A1%88-%E5%BE%85%E7%A1%AE%E8%AE%A4.md)
+- [方案：qwen-max 基模不变 + 判断闸门（v3，待用户确认）（7KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%96%B9%E6%A1%88-%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8v3.md)
+- [无回声验收：系统真实水平（2026-12-02 02:05）（6KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%97%A0%E5%9B%9E%E5%A3%B0%E9%AA%8C%E6%94%B6-%E7%9C%9F%E5%AE%9E%E6%B0%B4%E5%B9%B3.md)
+- [最终结论：精简提示词的价值与边界（2026-12-02 17:40）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E7%BB%93%E8%AE%BA-%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D%E7%9A%84%E4%BB%B7%E5%80%BC%E4%B8%8E%E8%BE%B9%E7%95%8C.md)
+- [最终行动方案（2026-12-02 15:20）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E8%A1%8C%E5%8A%A8%E6%96%B9%E6%A1%88-20261202-1520.md)
+- [最终裁决：验收集先清洗，overflow 只观测（2026-12-02 15:30）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E8%A3%81%E5%86%B3-%E9%AA%8C%E6%94%B6%E9%9B%86%E6%B8%85%E6%B4%97%E4%B8%8Eoverflow%E8%A7%82%E6%B5%8B.md)
+- [最终预案（调研后修订版 · 待确认）（10KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E9%A2%84%E6%A1%88-%E5%BE%85%E7%A1%AE%E8%AE%A4.md)
+- [本轮完整交付报告（2026-12-02）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%AC%E8%BD%AE%E4%BA%A4%E4%BB%98%E6%8A%A5%E5%91%8A-20261202.md)
+- [版式说明实验：1 篇改善、4 篇无变化（2026-12-02 02:55）（3KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%89%88%E5%BC%8F%E8%AF%B4%E6%98%8E%E5%AE%9E%E9%AA%8C%E7%BB%93%E6%9E%9C.md)
+- [相似度的三层判断法（2026-12-02）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%9B%B8%E4%BC%BC%E5%BA%A6%E4%B8%89%E5%B1%82%E5%88%A4%E6%96%AD%E6%B3%95.md)
+- [第 1、2 步执行结果（2026-12-02 14:10）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%AC%AC1-2%E6%AD%A5%E6%89%A7%E8%A1%8C%E7%BB%93%E6%9E%9C.md)
+- [精简提示词：严格对比结论（2026-12-02 16:55）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D-%E4%B8%A5%E6%A0%BC%E5%AF%B9%E6%AF%94%E7%BB%93%E8%AE%BA.md)
+- [精简提示词：实测结论（2026-12-02 16:05）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D-%E5%AE%9E%E6%B5%8B%E7%BB%93%E8%AE%BA.md)
+- [红队第三轮核实：一条改结论、一条被否（2026-12-02 15:10）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BA%A2%E9%98%9F%E7%AC%AC%E4%B8%89%E8%BD%AE%E6%A0%B8%E5%AE%9E.md)
+- [红队第二轮：四个洞的核实（2026-12-02 14:50）（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BA%A2%E9%98%9F%E7%AC%AC%E4%BA%8C%E8%BD%AE-%E5%9B%9B%E4%B8%AA%E6%B4%9E%E7%9A%84%E6%A0%B8%E5%AE%9E.md)
+- [路径 B 实验结果与最终裁决（2026-12-02）（5KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84B-%E5%AE%9E%E9%AA%8C%E7%BB%93%E6%9E%9C%E4%B8%8E%E8%A3%81%E5%86%B3.md)
+- [路径 B（长句范本）裁决 —— 2026-12-02（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84B-%E9%95%BF%E5%8F%A5%E8%8C%83%E6%9C%AC%E8%A3%81%E5%86%B3.md)
+- [阶段 3 结论：纯判断实验（4KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E9%98%B6%E6%AE%B53-%E7%BA%AF%E5%88%A4%E6%96%AD%E5%AE%9E%E9%AA%8C%E7%BB%93%E8%AE%BA.md)
+- [阶段 4 结论：新闻眼前置实验（真实条件重做）（3KB）](https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E9%98%B6%E6%AE%B54-%E6%96%B0%E9%97%BB%E7%9C%BC%E5%AE%9E%E9%AA%8C%E7%BB%93%E8%AE%BA.md)

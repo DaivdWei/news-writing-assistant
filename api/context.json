@@ -1,928 +1,1113 @@
 {
+  "meta": {
+    "repo": "DaivdWei/news-writing-assistant",
+    "branch": "main",
+    "raw_base": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/",
+    "url_encoding_note": "路径含中文时必须做 URL 百分号编码（urllib.parse.quote），未编码一律 404",
+    "generated_for": "给外部 AI 读取的结构化项目事实",
+    "readme": "https://github.com/DaivdWei/news-writing-assistant"
+  },
   "project": {
-    "name": "新闻写作助手（agent_a_rebuild_v2）",
-    "one_line": "面向高校毕业生就业舆情简报的写作与摘要生成系统，从素材抽取到公文式简报导出。",
-    "role": "舆情中心实习生在用项目；本仓库用于公开项目上下文，供外部 AI 诊断与建议。",
-    "runtime": "Python + FastAPI（本地 :8000），前端为静态毛玻璃页面",
-    "llm": "通义千问 qwen-max（可选）；未配置 Key 时进入模板模式，仍可产出规范简报",
-    "public_repo_note": "本仓库不含语料原文、范文 docx、缓存、密钥与本机记忆日志。"
+    "name": "面向高校毕业生就业舆情简报的写作与摘要生成系统",
+    "purpose": "产出直接用于对外发布的舆情简报",
+    "tech_stack": "Python + FastAPI（本地 :8000）+ 静态毛玻璃前端；生成层用通义千问 qwen-max，未配 Key 时走模板模式",
+    "dependencies": "零三方依赖（标准库 + urllib）",
+    "pipeline": [
+      "抓取入料",
+      "信息点抽取",
+      "双分类（报道类/评述类）",
+      "按类型走不同生成路径",
+      "公文式简报导出（docx）"
+    ],
+    "public_scope": "只读项目事实，不提供可调用的后端服务"
   },
   "architecture": {
-    "data_flow": "素材（URL/粘贴/视频）→ 抓取 → 信息点抽取 → 双分类（报道类/评述类）→ 按类型生成 → 公文简报导出",
+    "backend_py_files": 22,
+    "tools_py_files": 49,
+    "test_py_files": 7,
+    "generator_py_bytes": 273506,
+    "generator_py_lines": 3814,
     "api_endpoints": [
       {
         "method": "GET",
-        "path": "/api/health",
-        "line": 289
+        "path": "/api/health"
       },
       {
         "method": "GET",
-        "path": "/api/overview",
-        "line": 295
+        "path": "/api/overview"
       },
       {
         "method": "POST",
-        "path": "/api/examples/load",
-        "line": 300
+        "path": "/api/examples/load"
       },
       {
         "method": "GET",
-        "path": "/api/examples",
-        "line": 307
+        "path": "/api/examples"
       },
       {
         "method": "POST",
-        "path": "/api/search",
-        "line": 314
+        "path": "/api/search"
       },
       {
         "method": "POST",
-        "path": "/api/collect/url",
-        "line": 324
+        "path": "/api/collect/url"
       },
       {
         "method": "POST",
-        "path": "/api/collect/urls",
-        "line": 343
+        "path": "/api/collect/urls"
       },
       {
         "method": "POST",
-        "path": "/api/collect/paste",
-        "line": 394
+        "path": "/api/collect/paste"
       },
       {
         "method": "POST",
-        "path": "/api/collect/video",
-        "line": 407
+        "path": "/api/collect/video"
       },
       {
         "method": "POST",
-        "path": "/api/generate",
-        "line": 555
+        "path": "/api/generate"
       },
       {
         "method": "POST",
-        "path": "/api/feedback",
-        "line": 600
+        "path": "/api/feedback"
       },
       {
         "method": "GET",
-        "path": "/api/feedback",
-        "line": 608
+        "path": "/api/feedback"
       },
       {
         "method": "POST",
-        "path": "/api/memory/add",
-        "line": 614
+        "path": "/api/memory/add"
       },
       {
         "method": "GET",
-        "path": "/api/memory",
-        "line": 622
+        "path": "/api/memory"
       },
       {
         "method": "GET",
-        "path": "/api/memory/stats",
-        "line": 627
+        "path": "/api/memory/stats"
       },
       {
         "method": "POST",
-        "path": "/api/memory/cleanup",
-        "line": 632
+        "path": "/api/memory/cleanup"
       },
       {
         "method": "POST",
-        "path": "/api/export/docx",
-        "line": 637
+        "path": "/api/export/docx"
       },
       {
         "method": "POST",
-        "path": "/api/export/item",
-        "line": 650
+        "path": "/api/export/item"
       },
       {
         "method": "GET",
-        "path": "/api/files/{filename}",
-        "line": 659
+        "path": "/api/files/{filename}"
       }
     ],
     "api_endpoint_count": 19,
-    "auth": "无鉴权（CORS 仅放行本机 8000-8002）。未对外提供服务，故不部署后端。",
-    "code_stats": {
-      "backend": {
-        "files": 100,
-        "py_files": 21
-      },
-      "tools": {
-        "files": 47,
-        "py_files": 42
-      },
-      "tests": {
-        "files": 19,
-        "py_files": 6
-      },
-      "scripts": {
-        "files": 1,
-        "py_files": 1
-      },
-      "frontend": {
-        "files": 6,
-        "py_files": 0
-      },
-      "docs": {
-        "files": 60,
-        "py_files": 0
-      }
+    "hard_rules_checkers": [
+      "check_quotes",
+      "check_dual_source",
+      "check_leading_word_redundant",
+      "check_media_dup_char",
+      "check_generic_dup_char",
+      "check_report_comma",
+      "check_interval_dot"
+    ],
+    "feature_flags": {
+      "SLIM_PROMPT": "默认 1。长版提示词为死代码，其中规则一律不生效",
+      "_claim_first_enabled": "默认开。极短调用拿「这篇最重要的事」作为骨架塞进提示词最前面",
+      "_review_enabled": "默认开。审稿只提问题，不重写全文",
+      "_review_fix_enabled": "默认开。回原稿定点修改，带 35% 字数偏离保险",
+      "_trim_enabled": "默认开。修剪 → 重写，取舍交给 Agent",
+      "_reader_view_enabled": "默认关。实测「在提示词里提醒别写什么」无效",
+      "_measure_patch_enabled": "措施句机械替换。120 条回放 6/6 误删实质数据，已否决"
     }
   },
   "corpus": {
-    "entries_total": 4119,
-    "entries_with_original_text": 2274,
+    "declared_total": 4119,
+    "declared_with_content": 2274,
+    "entries_actual": 3809,
+    "content_nonempty_actual": 2028,
+    "distinct_sources_actual": 772,
+    "source_files_covered": 337,
+    "built_at": "2026-11-30",
     "garbled_skipped": 27,
-    "report_count": 3392,
-    "comment_count": 727,
-    "distinct_sources": 847,
-    "top_sources": [
-      [
-        "中工网",
-        220
-      ],
-      [
-        "人民网",
-        101
-      ],
-      [
-        "头条号\"金台资讯\"",
-        84
-      ],
-      [
-        "央广网",
-        78
-      ],
-      [
-        "头条号\"中国教育新闻网\"",
-        67
-      ],
-      [
-        "中国新闻网",
-        58
-      ],
-      [
-        "中国青年报",
-        49
-      ],
-      [
-        "光明网",
-        48
-      ],
-      [
-        "头条号\"中工网\"",
-        45
-      ],
-      [
-        "央视网",
-        36
-      ],
-      [
-        "头条号\"上观新闻\"",
-        35
-      ],
-      [
-        "头条号\"新浪财经\"",
-        34
-      ]
-    ],
-    "article_types": [
-      [
-        "报道类",
-        3392
-      ],
-      [
-        "评述类",
-        727
-      ]
-    ],
-    "avg_content_chars": 1394,
-    "total_content_chars": 3171020,
-    "note": "语料原文含第三方版权内容，未随仓库公开。此处仅给聚合统计。"
+    "article_type_counts": {
+      "报道类": 3088,
+      "评述类": 721
+    },
+    "declared_type_counts": {
+      "报道类": 3392,
+      "评述类": 727
+    },
+    "warning": "declared_total=4119 是构建期声明值，entries_actual=3809 是实测值，两者不一致；引用须注明口径",
+    "examples_count": 41,
+    "format_examples_count": 237,
+    "not_public": "语料原文与范文 docx 含第三方版权，未随仓库公开"
   },
-  "retrieval_index": {
-    "top_keys": [
-      "docs",
-      "postings",
-      "df",
-      "n"
+  "known_problems": {
+    "root_cause_2026_12_04": "系统不是「漏了信息」，是「选了另一批信息」。提示词改不了判断——模型与人对「这条新闻的价值在哪」评估不同",
+    "meta_problem_2026_12_05": "长版提示词 + 所有规则从来没进过模型。_use_slim_prompt() 默认开启直接 return，后面 340 行为死代码；_STANDING_RULES 被拼进 style_analysis 后丢弃",
+    "silently_dropped_inputs": [
+      "feedback_rules",
+      "title_hint",
+      "format_spec",
+      "summary_spec",
+      "topic_anchor",
+      "_STANDING_RULES"
     ],
-    "size_bytes": 16059103,
-    "docs_len": 2274,
-    "postings_len": 41362,
-    "df_len": 216450
+    "earlier_diagnosis": "系统只认信息点，不认信息结构。判断句/观点句/因果链在「拆—拼」之间蒸发",
+    "missing_sentence_composition": {
+      "判断观点": "51%",
+      "机制": "14%",
+      "数字": "10%",
+      "样本": "人工核查 95 个漏句"
+    },
+    "multi_source_ratio": "约 10% 的编辑摘要是多源合并稿，系统只写第一条",
+    "longer_article_worse": "原文 <1500 字完整度 0.82，≥2500 字 0.68",
+    "overlong_fix_trigger_rate": "64%（12-04）",
+    "problem_list_doc": "agent_a_rebuild_v2/docs/2026-12-03-问题总清单.md",
+    "flow_list_doc": "agent_a_rebuild_v2/docs/2026-12-04-流程全貌与问题清单.md"
   },
+  "completeness_metrics": {
+    "note": "三个口径不可混用，引用时必须带口径",
+    "editorial_benchmark": {
+      "main_set": "60%",
+      "hard_set": "53%",
+      "doc": "2026-12-03-问题总清单.md P1-1"
+    },
+    "by_article_length": {
+      "lt_1500": 0.82,
+      "ge_2500": 0.68,
+      "doc": "2026-12-03-问题总清单.md P1-2"
+    },
+    "eval_set_relative": {
+      "range": "0.78~0.81",
+      "random_baseline": "0.675~0.681",
+      "note": "关键不是绝对值，是相对随机删除基线的优势",
+      "doc": "已否决方案.md 12-04 段"
+    },
+    "strengths": {
+      "真实度": "100% 零错误",
+      "有据可回原文核": "98%",
+      "硬伤": "信源/引号/标题/编造 已清零"
+    }
+  },
+  "rejected_schemes": {
+    "count": 22,
+    "note": "共 22 条：17 条表格记录 + 12-04 新增段的 5 条否决记录。另含 4 个测量口径陷阱与 5 条已被证伪的病因假说（均在同一文档内，非表格）。12-04 段的根本原因结论：系统不是「漏了信息」，是「选了另一批信息」——提示词改不了判断。",
+    "traps_count": 4,
+    "disproved_hypotheses_count": 5,
+    "doc": "agent_a_rebuild_v2/docs/已否决方案.md",
+    "schemes": [
+      {
+        "scheme": "加提示词规则治取舍",
+        "date": "2026-12-01",
+        "evidence": "7 次全败：数字预算 / 名字必须保留 / 观点清单 / 新闻眼前置 / 重心条款 / 强制引用 / 版式说明"
+      },
+      {
+        "scheme": "few-shot 换范本",
+        "date": "2026-12-02",
+        "evidence": "只传格式、不传取舍（标签随机替换性能只掉 0-5 点）；长句范本 12 篇全败、字数暴增 60%"
+      },
+      {
+        "scheme": "往提示词塞显著短语/关键句清单",
+        "date": "2026-12-02",
+        "evidence": "增益全来自 recall，precision 反降"
+      },
+      {
+        "scheme": "强制引用具体名词",
+        "date": "2026-12-02",
+        "evidence": "编辑自己的摘要 10 篇引号术语全为 0；是 12-01 退役件 `_check_concept_coverage` 的字符串降级版"
+      },
+      {
+        "scheme": "拆卡片（who/act/obj）+ 五轴打分",
+        "date": "2026-12-02",
+        "evidence": "schema 装不下判断句（\"这些体感温差，正是政策发力的落点\"无主体无动作）；且长文本来就在只给要点"
+      },
+      {
+        "scheme": "第二轮调用的\"只给要点不给全文\"",
+        "date": "2026-12-02",
+        "evidence": "系统长文路径本来就是这样，而 5/5 分块篇目全丢观点、3/3 全文直给篇目全没丢"
+      },
+      {
+        "scheme": "长句范本 / 密度范本（教句子长度）",
+        "date": "2026-12-02",
+        "evidence": "传形不传神：范本句均 71 字，模型照样写 41 字/句"
+      },
+      {
+        "scheme": "把判断交给人点选",
+        "date": "2026-12-02",
+        "evidence": "等于放弃自动化，不作为解法"
+      },
+      {
+        "scheme": "用 Jev 做判断闸门",
+        "date": "2026-12-02",
+        "evidence": "准确率仅 67.8%；算术/抗干扰/中文三项都是短板；rubric 判断退化最严重"
+      },
+      {
+        "scheme": "微调 8B 替代 qwen-max 做写作",
+        "date": "2026-12-02",
+        "evidence": "学不会长尾；且摘要任务 SFT 会强化 copy bias"
+      },
+      {
+        "scheme": "降 overflow 闸门为告警",
+        "date": "2026-12-02",
+        "evidence": "代码自述「机制做法必须保留」与假设相反；且 1202-2 今天正是靠它往回压"
+      },
+      {
+        "scheme": "Chain-of-Density（信息密度）",
+        "date": "2026-12-02",
+        "evidence": "机制是往摘要塞更多实体，我们的场景会进一步奖励\"1999份简历\"这类数字"
+      },
+      {
+        "scheme": "措施句机械替换（`_check_measure_presence`）",
+        "date": "2026-12-03",
+        "evidence": "120 条回放：触发 6 条只有 2 条命中真目标，且 6/6 都把实质数据整句删掉（\"一站式人才综合服务中心…400余人次、25家、3.19亿元\"→\"提升专业素养与服务。\"），4/6 还是半截话"
+      },
+      {
+        "scheme": "强制摘要写政策文件名（`《意见》《办法》`）",
+        "date": "2026-12-03",
+        "evidence": "编辑自己在 25 条含政策文件的稿子里只有 9 条写书名号（系统写了 17 条，比编辑还多）；强制写会把系统推离编辑风格。命中精度 1/8"
+      },
+      {
+        "scheme": "\"子条漏写\"当成写作层问题修（改提示词/写作校验）",
+        "date": "2026-12-03",
+        "evidence": "评测集 3 条合并稿全是**入料只抓到第一篇**（正文里没有第二条），写作层补不出来。改为在入料侧提示：`backend/inflow_check.py`（全库 2274 条：合并稿 127 条、壳页 10 条，正常 2137 条；单条稿 0 误报）；写作层不做"
+      },
+      {
+        "scheme": "用「正文短 + 摘要长」单独判入料失败",
+        "date": "2026-12-03",
+        "evidence": "`content<300 且摘要>200` 全库 21 条，抽查 5 条里 4 条是正常短讯（《新闻周刊》节目预告 141 字、IMF 短讯 173 字）→ 噪声太大。现只保留「壳页标记 ∧ 正文<600」这一条硬判据（全库 10 条，逐条核过全真）"
+      },
+      {
+        "scheme": "\"摘要编造《》文件名\"检测器（`_check_policy_doc_names`，与上面\"强制写文件名\"方向相反）",
+        "date": "2026-12-03",
+        "evidence": "判据只能靠 content 比对，而 content 常与标题不是同一篇：全量 2274 条里摘要含书名号 283 条，按\"原名不在原文且不是任何原文书名的子串、长度≥4\"判\"可疑编造\"得 60 个（21%）。抽样核查 42 条\"摘要有书名号、原文无书名号\"的归因是——**31 条（74%）合并稿入料只抓到第一篇**（标题含\"；\"分隔多个子条，摘要写的是第二篇的事，如泸州/内江双条稿）、6 条（14%）原名在原文只是原文没加书名号（《新闻周刊》《人力推算中期更新》这类专有名词/引号标记）、5 条待细查。即便降级成 `content_warning` 不重写，也是 21% 噪声为主、淹没真例"
+      },
+      {
+        "scheme": "收紧长度闸门（hi = p75×1.15 → p75）",
+        "date": "2026-12-04",
+        "evidence": "字数降了 239→210，但完整度没动（0.809→0.796）。闸门只管长度，不管内容"
+      },
+      {
+        "scheme": "评述类长度表扁平化",
+        "date": "2026-12-04",
+        "evidence": "评述中位字数 270→213、简洁 0.50→1.00，完整度无变化。治的是形态不是内容"
+      },
+      {
+        "scheme": "改写作层「必须保留全部实体」条款（generator.py 1707 行）",
+        "date": "2026-12-04",
+        "evidence": "30 条里 0 条完整度改善、2 条变差、28 条持平；相对随机删除基线优势 +0.133→+0.100。只是让文本变短，没让内容变好"
+      },
+      {
+        "scheme": "措施句自动替换（_check_measure_presence）",
+        "date": "2026-12-04",
+        "evidence": "触发 6 条仅 2 条命中目标，6/6 都把实质数据整句删掉"
+      },
+      {
+        "scheme": "增加数字上限 / 改起手方式 / 加句数提示词",
+        "date": "2026-12-04",
+        "evidence": "全部无效（数字多是正相关；编辑数字起手反而更短）"
+      }
+    ]
+  },
+  "self_corrections": {
+    "note": "我推翻过的判断——外部 AI 应视为已知陷阱",
+    "items": [
+      {
+        "was": "病根是抄小标题",
+        "now": "模型抄的是小标题，丢的是小标题下面的内容",
+        "doc": "病根修正-抄小标题.md"
+      },
+      {
+        "was": "病根是取舍错位",
+        "now": "取舍不是真症结，症结在信息结构",
+        "doc": "三方诊断对齐-真症结.md"
+      },
+      {
+        "was": "治本要靠判断闸门",
+        "now": "两队裁决后否决，闸门只挡硬伤不治能力",
+        "doc": "判断闸门-两队裁决.md"
+      },
+      {
+        "was": "用字数比值判质量",
+        "now": "5 轮字数参数全部比不改差（约 15 元）；_cap 保持原样",
+        "doc": "2026-12-05-清理与优化最终交付.md"
+      },
+      {
+        "was": "c2-18 字数 193→252 = 变差",
+        "now": "逐项核实后多写的全是有效信息；字数只提示去看一眼，判断必须读内容",
+        "doc": "2026-12-05-清理与优化最终交付.md"
+      },
+      {
+        "was": "规则治不了取舍 ⇒ 取舍无解",
+        "now": "推错了。取舍无解不成立，但用规则治确实无解 → 改用 TRIM 开关",
+        "doc": "2026-12-05-清理与优化最终交付.md"
+      },
+      {
+        "was": "提示词里写别写什么能防住",
+        "now": "f2 明写了「AI识别不要写」，生成稿照样出现。提醒无效，重写才有效",
+        "doc": "2026-12-05-生成端取舍改造结论.md"
+      },
+      {
+        "was": "改提示词能提升质量",
+        "now": "两天 5 次全败，完整度稳定在 0.78~0.81 无变化",
+        "doc": "已否决方案.md 12-04 段"
+      },
+      {
+        "was": "会改瘦是模型写超了",
+        "now": "是长度表本身偏长，不是模型写超。随机 5 条全部在计划区间内",
+        "doc": "2026-12-05-会改瘦最终诊断.md"
+      },
+      {
+        "was": "跑批 20 条 = 验证",
+        "now": "跑批只是 sanity check；验证要配基线",
+        "doc": "2026-12-05-20条盲测确认.md"
+      },
+      {
+        "was": "长版提示词在生效",
+        "now": "是死代码，规则全部被丢弃",
+        "doc": "2026-12-05-蓝队-穷尽式逐条核查.md"
+      }
+    ]
+  },
+  "meta_rules": {
+    "doc": "agent_a_rebuild_v2/docs/元规则.md",
+    "rules": [
+      "内容质量永远第一——格式/字数/相似度/覆盖率都是辅助信号，不是 KPI",
+      "方法落地前必须有人评估——蓝队出方案 + 红队否证，然后逐条核实关键事实",
+      "规则只能挡硬伤，不能治能力——「有没有」是事实层，「好不好」是理解层",
+      "判断前先核事实——任何「这是编造的」结论必须先在原文 grep 到证据",
+      "失败必须可见，不许静默降级——评测解读前先看 degraded 标记"
+    ]
+  },
+  "questions_for_ai": [
+    {
+      "id": "Q1",
+      "q": "「选了另一批信息」的分歧，怎么在系统里解决？A/B/C 之外还有路吗？",
+      "hint": "A=生成前加重点提示（需人介入）B=换 qwen3-max C=接受 80% 完整度转向人工审核效率"
+    },
+    {
+      "id": "Q2",
+      "q": "判断句/观点句被稀释，怎么让模型敢下判断？_claim_first 是否已部分解决？",
+      "hint": "漏句中判断占 51%；元规则三——好不好是理解层，加规则治不了"
+    },
+    {
+      "id": "Q3",
+      "q": "「事实多、判断少」的根子在抽取阶段还是生成阶段？用什么实验证伪？",
+      "hint": "提示词：docs/三方诊断对齐-真症结.md 有一次结论反转。工具：tools/baseline_random_delete.py 可区分「只是变短」与「真的变好」"
+    },
+    {
+      "id": "Q4",
+      "q": "检索索引该按什么维度组织，才能选到真正对味的范文？",
+      "hint": "标签随机替换性能只掉 0-5 点，说明当前索引压根没在传达取舍信息"
+    },
+    {
+      "id": "Q5",
+      "q": "22 条死路之外，有没有第六种可能？为什么没被否决过？",
+      "hint": "同一方案不许提第二次；但如果你认为某条死路其实还有效，请直接反驳并给证据"
+    },
+    {
+      "id": "Q6",
+      "q": "只能改一个地方，改哪里？给出排序和理由 + 验证方法。",
+      "hint": "若本质是「再加一条提示词规则」，请先解释它为什么不会重复那 8 次失败"
+    }
+  ],
   "docs_index": [
     {
       "file": "2026-12-02升级记录.md",
       "title": "2026-12-02 系统升级记录（用户外出期间自主推进）",
-      "size_kb": 5.9,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-02%E5%8D%87%E7%BA%A7%E8%AE%B0%E5%BD%95.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-02升级记录.md"
+      "bytes": 6087,
+      "path": "agent_a_rebuild_v2/docs/2026-12-02升级记录.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-02%E5%8D%87%E7%BA%A7%E8%AE%B0%E5%BD%95.md"
     },
     {
       "file": "2026-12-02第二轮-内容质量.md",
       "title": "第二轮：内容质量提升（2026-12-02 晚）",
-      "size_kb": 6.1,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-02%E7%AC%AC%E4%BA%8C%E8%BD%AE-%E5%86%85%E5%AE%B9%E8%B4%A8%E9%87%8F.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-02第二轮-内容质量.md"
+      "bytes": 6234,
+      "path": "agent_a_rebuild_v2/docs/2026-12-02第二轮-内容质量.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-02%E7%AC%AC%E4%BA%8C%E8%BD%AE-%E5%86%85%E5%AE%B9%E8%B4%A8%E9%87%8F.md"
     },
     {
       "file": "2026-12-03-ABC方案可行性.md",
       "title": "A/B/C 三方案可行性论证 · 2026-12-03",
-      "size_kb": 6.7,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-ABC%E6%96%B9%E6%A1%88%E5%8F%AF%E8%A1%8C%E6%80%A7.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03-ABC方案可行性.md"
+      "bytes": 6843,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03-ABC方案可行性.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-ABC%E6%96%B9%E6%A1%88%E5%8F%AF%E8%A1%8C%E6%80%A7.md"
     },
     {
       "file": "2026-12-03-BC完成报告.md",
       "title": "B+C 完成报告（最终版）· 2026-12-03",
-      "size_kb": 6.4,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-BC%E5%AE%8C%E6%88%90%E6%8A%A5%E5%91%8A.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03-BC完成报告.md"
+      "bytes": 6558,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03-BC完成报告.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-BC%E5%AE%8C%E6%88%90%E6%8A%A5%E5%91%8A.md"
     },
     {
       "file": "2026-12-03-人工读原文发现.md",
       "title": "人工读原文发现的问题（30条样本）",
-      "size_kb": 11.0,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E4%BA%BA%E5%B7%A5%E8%AF%BB%E5%8E%9F%E6%96%87%E5%8F%91%E7%8E%B0.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03-人工读原文发现.md"
+      "bytes": 11242,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03-人工读原文发现.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E4%BA%BA%E5%B7%A5%E8%AF%BB%E5%8E%9F%E6%96%87%E5%8F%91%E7%8E%B0.md"
     },
     {
       "file": "2026-12-03-入料体检.md",
       "title": "入料体检（2026-12-03）—— `backend/inflow_check.py`",
-      "size_kb": 3.9,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E5%85%A5%E6%96%99%E4%BD%93%E6%A3%80.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03-入料体检.md"
+      "bytes": 4012,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03-入料体检.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E5%85%A5%E6%96%99%E4%BD%93%E6%A3%80.md"
     },
     {
       "file": "2026-12-03-本轮修复总报告.md",
       "title": "本轮修复总报告 · 2026-12-03",
-      "size_kb": 6.3,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E6%9C%AC%E8%BD%AE%E4%BF%AE%E5%A4%8D%E6%80%BB%E6%8A%A5%E5%91%8A.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03-本轮修复总报告.md"
+      "bytes": 6482,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03-本轮修复总报告.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E6%9C%AC%E8%BD%AE%E4%BF%AE%E5%A4%8D%E6%80%BB%E6%8A%A5%E5%91%8A.md"
     },
     {
       "file": "2026-12-03-本轮成果全景.md",
       "title": "本轮改动全景 · 2026-12-03",
-      "size_kb": 6.5,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E6%9C%AC%E8%BD%AE%E6%88%90%E6%9E%9C%E5%85%A8%E6%99%AF.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03-本轮成果全景.md"
+      "bytes": 6647,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03-本轮成果全景.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E6%9C%AC%E8%BD%AE%E6%88%90%E6%9E%9C%E5%85%A8%E6%99%AF.md"
     },
     {
       "file": "2026-12-03-结构量化.md",
       "title": "「编辑摘要有措施骨架 / 系统是数据平铺」假设的结构量化验证",
-      "size_kb": 25.4,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E7%BB%93%E6%9E%84%E9%87%8F%E5%8C%96.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03-结构量化.md"
+      "bytes": 26060,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03-结构量化.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E7%BB%93%E6%9E%84%E9%87%8F%E5%8C%96.md"
     },
     {
       "file": "2026-12-03-评述判断量化.md",
       "title": "评述类「事实多、判断少」量化验证",
-      "size_kb": 17.0,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E8%AF%84%E8%BF%B0%E5%88%A4%E6%96%AD%E9%87%8F%E5%8C%96.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03-评述判断量化.md"
+      "bytes": 17215,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03-评述判断量化.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E8%AF%84%E8%BF%B0%E5%88%A4%E6%96%AD%E9%87%8F%E5%8C%96.md"
     },
     {
       "file": "2026-12-03-问题总清单.md",
       "title": "问题总清单 · 2026-12-03",
-      "size_kb": 6.4,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E9%97%AE%E9%A2%98%E6%80%BB%E6%B8%85%E5%8D%95.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03-问题总清单.md"
+      "bytes": 6535,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03-问题总清单.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E9%97%AE%E9%A2%98%E6%80%BB%E6%B8%85%E5%8D%95.md"
     },
     {
       "file": "2026-12-03-闸门修复.md",
       "title": "本轮进展：找到\"闸门没开\"这个真因 · 2026-12-03",
-      "size_kb": 3.5,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E9%97%B8%E9%97%A8%E4%BF%AE%E5%A4%8D.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03-闸门修复.md"
+      "bytes": 3554,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03-闸门修复.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03-%E9%97%B8%E9%97%A8%E4%BF%AE%E5%A4%8D.md"
     },
     {
       "file": "2026-12-03第三轮-取舍攻坚.md",
       "title": "第三轮：取舍问题攻坚（2026-12-03 凌晨）",
-      "size_kb": 6.4,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03%E7%AC%AC%E4%B8%89%E8%BD%AE-%E5%8F%96%E8%88%8D%E6%94%BB%E5%9D%9A.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03第三轮-取舍攻坚.md"
+      "bytes": 6530,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03第三轮-取舍攻坚.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03%E7%AC%AC%E4%B8%89%E8%BD%AE-%E5%8F%96%E8%88%8D%E6%94%BB%E5%9D%9A.md"
     },
     {
       "file": "2026-12-03系统评估报告.md",
       "title": "系统完成度与写作质量评估 · 2026-12-03 凌晨",
-      "size_kb": 7.4,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03%E7%B3%BB%E7%BB%9F%E8%AF%84%E4%BC%B0%E6%8A%A5%E5%91%8A.md",
-      "path": "agent_a_rebuild_v2/docs/2026-12-03系统评估报告.md"
+      "bytes": 7555,
+      "path": "agent_a_rebuild_v2/docs/2026-12-03系统评估报告.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-03%E7%B3%BB%E7%BB%9F%E8%AF%84%E4%BC%B0%E6%8A%A5%E5%91%8A.md"
+    },
+    {
+      "file": "2026-12-04-三份诊断核对与实测.md",
+      "title": "三份外部诊断的核对与实测 · 2026-12-04",
+      "bytes": 7183,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-三份诊断核对与实测.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E4%B8%89%E4%BB%BD%E8%AF%8A%E6%96%AD%E6%A0%B8%E5%AF%B9%E4%B8%8E%E5%AE%9E%E6%B5%8B.md"
+    },
+    {
+      "file": "2026-12-04-两段式与审稿环节实验.md",
+      "title": "两段式 + 审稿环节实验（2026-12-04）",
+      "bytes": 5283,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-两段式与审稿环节实验.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E4%B8%A4%E6%AE%B5%E5%BC%8F%E4%B8%8E%E5%AE%A1%E7%A8%BF%E7%8E%AF%E8%8A%82%E5%AE%9E%E9%AA%8C.md"
+    },
+    {
+      "file": "2026-12-04-主导核查发现.md",
+      "title": "主导核查发现（2026-12-04，多 Agent 调研进行中）",
+      "bytes": 4661,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-主导核查发现.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E4%B8%BB%E5%AF%BC%E6%A0%B8%E6%9F%A5%E5%8F%91%E7%8E%B0.md"
+    },
+    {
+      "file": "2026-12-04-会改瘦诊断.md",
+      "title": "「会改瘦」诊断（2026-12-04）",
+      "bytes": 4452,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-会改瘦诊断.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E4%BC%9A%E6%94%B9%E7%98%A6%E8%AF%8A%E6%96%AD.md"
+    },
+    {
+      "file": "2026-12-04-信源修复为何失效.md",
+      "title": "🔴 信源修复为什么没生效（2026-12-04 自查发现）",
+      "bytes": 2334,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-信源修复为何失效.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E4%BF%A1%E6%BA%90%E4%BF%AE%E5%A4%8D%E4%B8%BA%E4%BD%95%E5%A4%B1%E6%95%88.md"
+    },
+    {
+      "file": "2026-12-04-先判断方案落地.md",
+      "title": "「先形成一句话判断」落地记录（2026-12-04）",
+      "bytes": 5903,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-先判断方案落地.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%85%88%E5%88%A4%E6%96%AD%E6%96%B9%E6%A1%88%E8%90%BD%E5%9C%B0.md"
+    },
+    {
+      "file": "2026-12-04-剔除多源稿.md",
+      "title": "剔除多源合并稿（2026-12-04）",
+      "bytes": 3701,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-剔除多源稿.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%89%94%E9%99%A4%E5%A4%9A%E6%BA%90%E7%A8%BF.md"
+    },
+    {
+      "file": "2026-12-04-历史数据挖硬边界.md",
+      "title": "从 1324 条历史输出里挖硬边界（2026-12-04）",
+      "bytes": 4406,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-历史数据挖硬边界.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%8E%86%E5%8F%B2%E6%95%B0%E6%8D%AE%E6%8C%96%E7%A1%AC%E8%BE%B9%E7%95%8C.md"
+    },
+    {
+      "file": "2026-12-04-多Agent辩论核查报告.md",
+      "title": "多 Agent 辩论核查最终报告（2026-12-04）",
+      "bytes": 14146,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-多Agent辩论核查报告.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%A4%9AAgent%E8%BE%A9%E8%AE%BA%E6%A0%B8%E6%9F%A5%E6%8A%A5%E5%91%8A.md"
+    },
+    {
+      "file": "2026-12-04-审稿v3-逐句对质.md",
+      "title": "审稿 v3：从「列举错误类型」改成「逐句找原文依据」（2026-12-04）",
+      "bytes": 7996,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-审稿v3-逐句对质.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%AE%A1%E7%A8%BFv3-%E9%80%90%E5%8F%A5%E5%AF%B9%E8%B4%A8.md"
+    },
+    {
+      "file": "2026-12-04-审稿三步-正则标记与双AI审判.md",
+      "title": "审稿三步：正则标记 → 形式审判 → 语义审判（2026-12-04）",
+      "bytes": 4423,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-审稿三步-正则标记与双AI审判.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%AE%A1%E7%A8%BF%E4%B8%89%E6%AD%A5-%E6%AD%A3%E5%88%99%E6%A0%87%E8%AE%B0%E4%B8%8E%E5%8F%8CAI%E5%AE%A1%E5%88%A4.md"
+    },
+    {
+      "file": "2026-12-04-审稿能抓到立场改动.md",
+      "title": "审稿本来就能抓到「立场被改」（2026-12-04）",
+      "bytes": 6615,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-审稿能抓到立场改动.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%AE%A1%E7%A8%BF%E8%83%BD%E6%8A%93%E5%88%B0%E7%AB%8B%E5%9C%BA%E6%94%B9%E5%8A%A8.md"
+    },
+    {
+      "file": "2026-12-04-审稿验证方案.md",
+      "title": "审稿环节验证方案（2026-12-04）",
+      "bytes": 11991,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-审稿验证方案.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%AE%A1%E7%A8%BF%E9%AA%8C%E8%AF%81%E6%96%B9%E6%A1%88.md"
+    },
+    {
+      "file": "2026-12-04-形式硬边界实现.md",
+      "title": "形式硬边界实现（2026-12-04）",
+      "bytes": 3629,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-形式硬边界实现.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E5%BD%A2%E5%BC%8F%E7%A1%AC%E8%BE%B9%E7%95%8C%E5%AE%9E%E7%8E%B0.md"
+    },
+    {
+      "file": "2026-12-04-流程全貌与问题清单.md",
+      "title": "系统流程全貌与问题清单（2026-12-04）",
+      "bytes": 6091,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-流程全貌与问题清单.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E6%B5%81%E7%A8%8B%E5%85%A8%E8%B2%8C%E4%B8%8E%E9%97%AE%E9%A2%98%E6%B8%85%E5%8D%95.md"
+    },
+    {
+      "file": "2026-12-04-第三批20条人工阅读.md",
+      "title": "第三批 20 条人工阅读记录（v4-041 ~ v4-060）",
+      "bytes": 7520,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-第三批20条人工阅读.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E7%AC%AC%E4%B8%89%E6%89%B920%E6%9D%A1%E4%BA%BA%E5%B7%A5%E9%98%85%E8%AF%BB.md"
+    },
+    {
+      "file": "2026-12-04-精简的严格定义.md",
+      "title": "「精简」的严格定义 · 2026-12-04",
+      "bytes": 14897,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-精简的严格定义.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E7%B2%BE%E7%AE%80%E7%9A%84%E4%B8%A5%E6%A0%BC%E5%AE%9A%E4%B9%89.md"
+    },
+    {
+      "file": "2026-12-04-逐条读原文-纠错.md",
+      "title": "逐条读原文（C 组 39 条）· 含我自己的误判纠正",
+      "bytes": 5157,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-逐条读原文-纠错.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E9%80%90%E6%9D%A1%E8%AF%BB%E5%8E%9F%E6%96%87-%E7%BA%A0%E9%94%99.md"
+    },
+    {
+      "file": "2026-12-04-闸门分类-硬边界与软判断.md",
+      "title": "闸门分类：硬边界 vs 软判断（2026-12-04）",
+      "bytes": 4944,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-闸门分类-硬边界与软判断.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E9%97%B8%E9%97%A8%E5%88%86%E7%B1%BB-%E7%A1%AC%E8%BE%B9%E7%95%8C%E4%B8%8E%E8%BD%AF%E5%88%A4%E6%96%AD.md"
+    },
+    {
+      "file": "2026-12-04-阶段总结与下一步计划.md",
+      "title": "项目阶段总结与下一步计划 · 2026-12-04 凌晨",
+      "bytes": 11748,
+      "path": "agent_a_rebuild_v2/docs/2026-12-04-阶段总结与下一步计划.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-04-%E9%98%B6%E6%AE%B5%E6%80%BB%E7%BB%93%E4%B8%8E%E4%B8%8B%E4%B8%80%E6%AD%A5%E8%AE%A1%E5%88%92.md"
+    },
+    {
+      "file": "2026-12-05-20条盲测确认.md",
+      "title": "20 条盲测确认：长度控制总体没问题（2026-12-05）",
+      "bytes": 2091,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-20条盲测确认.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-20%E6%9D%A1%E7%9B%B2%E6%B5%8B%E7%A1%AE%E8%AE%A4.md"
+    },
+    {
+      "file": "2026-12-05-20条逐条读原文.md",
+      "title": "20 条逐条读原文：内容质量实录（2026-12-05）",
+      "bytes": 5765,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-20条逐条读原文.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-20%E6%9D%A1%E9%80%90%E6%9D%A1%E8%AF%BB%E5%8E%9F%E6%96%87.md"
+    },
+    {
+      "file": "2026-12-05-九道闸门定性.md",
+      "title": "九道闸门逐个定性：哪些该改成模型判断（2026-12-05）",
+      "bytes": 5468,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-九道闸门定性.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E4%B9%9D%E9%81%93%E9%97%B8%E9%97%A8%E5%AE%9A%E6%80%A7.md"
+    },
+    {
+      "file": "2026-12-05-会改瘦最终诊断.md",
+      "title": "「会改瘦」最终诊断：**是长度表本身偏长，不是模型写超**（2026-12-04 → 12-05 修订）",
+      "bytes": 3647,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-会改瘦最终诊断.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E4%BC%9A%E6%94%B9%E7%98%A6%E6%9C%80%E7%BB%88%E8%AF%8A%E6%96%AD.md"
+    },
+    {
+      "file": "2026-12-05-全流程穷尽式清点.md",
+      "title": "全流程穷尽式清点：哪些该改、哪些不该改（2026-12-05）",
+      "bytes": 8417,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-全流程穷尽式清点.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E5%85%A8%E6%B5%81%E7%A8%8B%E7%A9%B7%E5%B0%BD%E5%BC%8F%E6%B8%85%E7%82%B9.md"
+    },
+    {
+      "file": "2026-12-05-四步执行记录.md",
+      "title": "穷尽式清理：四步执行记录（2026-12-05）",
+      "bytes": 11608,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-四步执行记录.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E5%9B%9B%E6%AD%A5%E6%89%A7%E8%A1%8C%E8%AE%B0%E5%BD%95.md"
+    },
+    {
+      "file": "2026-12-05-我的独立核查-清理与提示词.md",
+      "title": "我的独立核查（专家辩论进行中，2026-12-05）",
+      "bytes": 4280,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-我的独立核查-清理与提示词.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E6%88%91%E7%9A%84%E7%8B%AC%E7%AB%8B%E6%A0%B8%E6%9F%A5-%E6%B8%85%E7%90%86%E4%B8%8E%E6%8F%90%E7%A4%BA%E8%AF%8D.md"
+    },
+    {
+      "file": "2026-12-05-我自己的独立核查.md",
+      "title": "我自己的独立核查（2026-12-05，多 Agent 辩论进行中）",
+      "bytes": 5072,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-我自己的独立核查.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E6%88%91%E8%87%AA%E5%B7%B1%E7%9A%84%E7%8B%AC%E7%AB%8B%E6%A0%B8%E6%9F%A5.md"
+    },
+    {
+      "file": "2026-12-05-清理与优化总方案.md",
+      "title": "清理与优化：两位专家结论 + 我的核实（2026-12-05）",
+      "bytes": 9429,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-清理与优化总方案.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E6%B8%85%E7%90%86%E4%B8%8E%E4%BC%98%E5%8C%96%E6%80%BB%E6%96%B9%E6%A1%88.md"
+    },
+    {
+      "file": "2026-12-05-清理与优化最终交付.md",
+      "title": "清理与代码优化：最终交付（2026-12-05）",
+      "bytes": 5969,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-清理与优化最终交付.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E6%B8%85%E7%90%86%E4%B8%8E%E4%BC%98%E5%8C%96%E6%9C%80%E7%BB%88%E4%BA%A4%E4%BB%98.md"
+    },
+    {
+      "file": "2026-12-05-生成端取舍改造结论.md",
+      "title": "生成端取舍改造：完整验证结论（2026-12-05）",
+      "bytes": 5536,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-生成端取舍改造结论.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E7%94%9F%E6%88%90%E7%AB%AF%E5%8F%96%E8%88%8D%E6%94%B9%E9%80%A0%E7%BB%93%E8%AE%BA.md"
+    },
+    {
+      "file": "2026-12-05-穷尽式清理最终汇总.md",
+      "title": "穷尽式清理：红蓝辩论最终汇总（2026-12-05）",
+      "bytes": 7761,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-穷尽式清理最终汇总.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E7%A9%B7%E5%B0%BD%E5%BC%8F%E6%B8%85%E7%90%86%E6%9C%80%E7%BB%88%E6%B1%87%E6%80%BB.md"
+    },
+    {
+      "file": "2026-12-05-蓝队-穷尽式逐条核查.md",
+      "title": "蓝队：全流程穷尽式逐条核查（2026-12-05）",
+      "bytes": 19517,
+      "path": "agent_a_rebuild_v2/docs/2026-12-05-蓝队-穷尽式逐条核查.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/2026-12-05-%E8%93%9D%E9%98%9F-%E7%A9%B7%E5%B0%BD%E5%BC%8F%E9%80%90%E6%9D%A1%E6%A0%B8%E6%9F%A5.md"
     },
     {
       "file": "50篇全量验收结果.md",
       "title": "50 篇全量验收结果（2026-12-02 15:55）",
-      "size_kb": 4.2,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/50%E7%AF%87%E5%85%A8%E9%87%8F%E9%AA%8C%E6%94%B6%E7%BB%93%E6%9E%9C.md",
-      "path": "agent_a_rebuild_v2/docs/50篇全量验收结果.md"
+      "bytes": 4281,
+      "path": "agent_a_rebuild_v2/docs/50篇全量验收结果.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/50%E7%AF%87%E5%85%A8%E9%87%8F%E9%AA%8C%E6%94%B6%E7%BB%93%E6%9E%9C.md"
     },
     {
       "file": "三方对齐-我的判断错了.md",
       "title": "三方对齐：我的判断错了，真问题是\"取舍错位\"（2026-12-02 15:20）",
-      "size_kb": 6.2,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%B8%89%E6%96%B9%E5%AF%B9%E9%BD%90-%E6%88%91%E7%9A%84%E5%88%A4%E6%96%AD%E9%94%99%E4%BA%86.md",
-      "path": "agent_a_rebuild_v2/docs/三方对齐-我的判断错了.md"
+      "bytes": 6312,
+      "path": "agent_a_rebuild_v2/docs/三方对齐-我的判断错了.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%B8%89%E6%96%B9%E5%AF%B9%E9%BD%90-%E6%88%91%E7%9A%84%E5%88%A4%E6%96%AD%E9%94%99%E4%BA%86.md"
     },
     {
       "file": "三方诊断对齐-真症结.md",
       "title": "三方诊断对齐：症结不在\"取舍\"（2026-12-02 15:40）",
-      "size_kb": 7.7,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%B8%89%E6%96%B9%E8%AF%8A%E6%96%AD%E5%AF%B9%E9%BD%90-%E7%9C%9F%E7%97%87%E7%BB%93.md",
-      "path": "agent_a_rebuild_v2/docs/三方诊断对齐-真症结.md"
+      "bytes": 7880,
+      "path": "agent_a_rebuild_v2/docs/三方诊断对齐-真症结.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%B8%89%E6%96%B9%E8%AF%8A%E6%96%AD%E5%AF%B9%E9%BD%90-%E7%9C%9F%E7%97%87%E7%BB%93.md"
     },
     {
       "file": "信息点抽取规范.md",
       "title": "信息点抽取规范",
-      "size_kb": 10.7,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%BF%A1%E6%81%AF%E7%82%B9%E6%8A%BD%E5%8F%96%E8%A7%84%E8%8C%83.md",
-      "path": "agent_a_rebuild_v2/docs/信息点抽取规范.md"
+      "bytes": 10949,
+      "path": "agent_a_rebuild_v2/docs/信息点抽取规范.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E4%BF%A1%E6%81%AF%E7%82%B9%E6%8A%BD%E5%8F%96%E8%A7%84%E8%8C%83.md"
     },
     {
       "file": "元规则.md",
       "title": "元规则（最高准则 · 凌驾本文其余一切）",
-      "size_kb": 3.7,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%83%E8%A7%84%E5%88%99.md",
-      "path": "agent_a_rebuild_v2/docs/元规则.md"
+      "bytes": 3745,
+      "path": "agent_a_rebuild_v2/docs/元规则.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%83%E8%A7%84%E5%88%99.md"
     },
     {
       "file": "全新样本验证结果.md",
       "title": "全新样本验证结果（2026-12-02 18:25）",
-      "size_kb": 3.4,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%A8%E6%96%B0%E6%A0%B7%E6%9C%AC%E9%AA%8C%E8%AF%81%E7%BB%93%E6%9E%9C.md",
-      "path": "agent_a_rebuild_v2/docs/全新样本验证结果.md"
+      "bytes": 3435,
+      "path": "agent_a_rebuild_v2/docs/全新样本验证结果.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%A8%E6%96%B0%E6%A0%B7%E6%9C%AC%E9%AA%8C%E8%AF%81%E7%BB%93%E6%9E%9C.md"
     },
     {
       "file": "全部设想汇总与可行性.md",
       "title": "全部设想汇总与可行性评估（2026-12-02）",
-      "size_kb": 9.0,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%A8%E9%83%A8%E8%AE%BE%E6%83%B3%E6%B1%87%E6%80%BB%E4%B8%8E%E5%8F%AF%E8%A1%8C%E6%80%A7.md",
-      "path": "agent_a_rebuild_v2/docs/全部设想汇总与可行性.md"
+      "bytes": 9240,
+      "path": "agent_a_rebuild_v2/docs/全部设想汇总与可行性.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%85%A8%E9%83%A8%E8%AE%BE%E6%83%B3%E6%B1%87%E6%80%BB%E4%B8%8E%E5%8F%AF%E8%A1%8C%E6%80%A7.md"
     },
     {
       "file": "内容质量诊断-读原文.md",
       "title": "内容质量诊断：读 5 篇原文后的真实差距（2026-12-02 01:55）",
-      "size_kb": 5.3,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%86%85%E5%AE%B9%E8%B4%A8%E9%87%8F%E8%AF%8A%E6%96%AD-%E8%AF%BB%E5%8E%9F%E6%96%87.md",
-      "path": "agent_a_rebuild_v2/docs/内容质量诊断-读原文.md"
+      "bytes": 5444,
+      "path": "agent_a_rebuild_v2/docs/内容质量诊断-读原文.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%86%85%E5%AE%B9%E8%B4%A8%E9%87%8F%E8%AF%8A%E6%96%AD-%E8%AF%BB%E5%8E%9F%E6%96%87.md"
     },
     {
       "file": "判断闸门-两队裁决.md",
       "title": "判断闸门：两队裁决（2026-12-02 14:25）",
-      "size_kb": 4.2,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8-%E4%B8%A4%E9%98%9F%E8%A3%81%E5%86%B3.md",
-      "path": "agent_a_rebuild_v2/docs/判断闸门-两队裁决.md"
+      "bytes": 4310,
+      "path": "agent_a_rebuild_v2/docs/判断闸门-两队裁决.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8-%E4%B8%A4%E9%98%9F%E8%A3%81%E5%86%B3.md"
     },
     {
       "file": "判断闸门v8-执行与验证结果.md",
       "title": "判断闸门 v8：执行与验证结果（2026-12-02 15:50）",
-      "size_kb": 4.4,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8v8-%E6%89%A7%E8%A1%8C%E4%B8%8E%E9%AA%8C%E8%AF%81%E7%BB%93%E6%9E%9C.md",
-      "path": "agent_a_rebuild_v2/docs/判断闸门v8-执行与验证结果.md"
+      "bytes": 4553,
+      "path": "agent_a_rebuild_v2/docs/判断闸门v8-执行与验证结果.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8v8-%E6%89%A7%E8%A1%8C%E4%B8%8E%E9%AA%8C%E8%AF%81%E7%BB%93%E6%9E%9C.md"
     },
     {
       "file": "判断闸门裁决与bug修复.md",
       "title": "判断闸门裁决 + 一个真 bug 的修复（2026-12-02 14:35）",
-      "size_kb": 2.9,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8%E8%A3%81%E5%86%B3%E4%B8%8Ebug%E4%BF%AE%E5%A4%8D.md",
-      "path": "agent_a_rebuild_v2/docs/判断闸门裁决与bug修复.md"
+      "bytes": 3008,
+      "path": "agent_a_rebuild_v2/docs/判断闸门裁决与bug修复.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8%E8%A3%81%E5%86%B3%E4%B8%8Ebug%E4%BF%AE%E5%A4%8D.md"
     },
     {
       "file": "取舍规律观察.md",
       "title": "取舍规律观察（人工判断参照）",
-      "size_kb": 4.8,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%8F%96%E8%88%8D%E8%A7%84%E5%BE%8B%E8%A7%82%E5%AF%9F.md",
-      "path": "agent_a_rebuild_v2/docs/取舍规律观察.md"
+      "bytes": 4955,
+      "path": "agent_a_rebuild_v2/docs/取舍规律观察.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%8F%96%E8%88%8D%E8%A7%84%E5%BE%8B%E8%A7%82%E5%AF%9F.md"
     },
     {
       "file": "媒体信源清单.md",
       "title": "信息源地图（自动导出 + 人工补全）",
-      "size_kb": 8.2,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%AA%92%E4%BD%93%E4%BF%A1%E6%BA%90%E6%B8%85%E5%8D%95.md",
-      "path": "agent_a_rebuild_v2/docs/媒体信源清单.md"
+      "bytes": 8225,
+      "path": "agent_a_rebuild_v2/docs/媒体信源清单.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%AA%92%E4%BD%93%E4%BF%A1%E6%BA%90%E6%B8%85%E5%8D%95.md"
     },
     {
       "file": "实验-长文不分块的效果.md",
       "title": "关键实验：长文不分块（全文直给）的效果（2026-12-02 15:00）",
-      "size_kb": 3.6,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%AE%9E%E9%AA%8C-%E9%95%BF%E6%96%87%E4%B8%8D%E5%88%86%E5%9D%97%E7%9A%84%E6%95%88%E6%9E%9C.md",
-      "path": "agent_a_rebuild_v2/docs/实验-长文不分块的效果.md"
+      "bytes": 3734,
+      "path": "agent_a_rebuild_v2/docs/实验-长文不分块的效果.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%AE%9E%E9%AA%8C-%E9%95%BF%E6%96%87%E4%B8%8D%E5%88%86%E5%9D%97%E7%9A%84%E6%95%88%E6%9E%9C.md"
     },
     {
       "file": "已否决方案.md",
       "title": "已否决方案清单",
-      "size_kb": 7.8,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%B7%B2%E5%90%A6%E5%86%B3%E6%96%B9%E6%A1%88.md",
-      "path": "agent_a_rebuild_v2/docs/已否决方案.md"
+      "bytes": 10463,
+      "path": "agent_a_rebuild_v2/docs/已否决方案.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%B7%B2%E5%90%A6%E5%86%B3%E6%96%B9%E6%A1%88.md"
     },
     {
       "file": "强制引用-否证与转向.md",
       "title": "强制引用方案：红队否证成立，D4 放弃（2026-12-02 02:40）",
-      "size_kb": 4.5,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%BC%BA%E5%88%B6%E5%BC%95%E7%94%A8-%E5%90%A6%E8%AF%81%E4%B8%8E%E8%BD%AC%E5%90%91.md",
-      "path": "agent_a_rebuild_v2/docs/强制引用-否证与转向.md"
+      "bytes": 4648,
+      "path": "agent_a_rebuild_v2/docs/强制引用-否证与转向.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%BC%BA%E5%88%B6%E5%BC%95%E7%94%A8-%E5%90%A6%E8%AF%81%E4%B8%8E%E8%BD%AC%E5%90%91.md"
     },
     {
       "file": "微调可行性裁决.md",
       "title": "微调（仿 Jev）可行性裁决 —— 2026-12-02",
-      "size_kb": 4.0,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%BE%AE%E8%B0%83%E5%8F%AF%E8%A1%8C%E6%80%A7%E8%A3%81%E5%86%B3.md",
-      "path": "agent_a_rebuild_v2/docs/微调可行性裁决.md"
+      "bytes": 4061,
+      "path": "agent_a_rebuild_v2/docs/微调可行性裁决.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E5%BE%AE%E8%B0%83%E5%8F%AF%E8%A1%8C%E6%80%A7%E8%A3%81%E5%86%B3.md"
     },
     {
       "file": "总纲-从调研到执行.md",
       "title": "总纲：从调研到执行的完整路线（2026-12-02 14:10）",
-      "size_kb": 6.4,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%80%BB%E7%BA%B2-%E4%BB%8E%E8%B0%83%E7%A0%94%E5%88%B0%E6%89%A7%E8%A1%8C.md",
-      "path": "agent_a_rebuild_v2/docs/总纲-从调研到执行.md"
+      "bytes": 6545,
+      "path": "agent_a_rebuild_v2/docs/总纲-从调研到执行.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%80%BB%E7%BA%B2-%E4%BB%8E%E8%B0%83%E7%A0%94%E5%88%B0%E6%89%A7%E8%A1%8C.md"
     },
     {
       "file": "总预案-待确认.md",
       "title": "总预案（待用户确认后执行）",
-      "size_kb": 7.4,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%80%BB%E9%A2%84%E6%A1%88-%E5%BE%85%E7%A1%AE%E8%AE%A4.md",
-      "path": "agent_a_rebuild_v2/docs/总预案-待确认.md"
+      "bytes": 7601,
+      "path": "agent_a_rebuild_v2/docs/总预案-待确认.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%80%BB%E9%A2%84%E6%A1%88-%E5%BE%85%E7%A1%AE%E8%AE%A4.md"
     },
     {
       "file": "执行方案与护栏.md",
       "title": "执行方案与护栏（用户 2026-12-02 拍板 v2 后定稿）",
-      "size_kb": 3.0,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%89%A7%E8%A1%8C%E6%96%B9%E6%A1%88%E4%B8%8E%E6%8A%A4%E6%A0%8F.md",
-      "path": "agent_a_rebuild_v2/docs/执行方案与护栏.md"
+      "bytes": 3105,
+      "path": "agent_a_rebuild_v2/docs/执行方案与护栏.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%89%A7%E8%A1%8C%E6%96%B9%E6%A1%88%E4%B8%8E%E6%8A%A4%E6%A0%8F.md"
     },
     {
       "file": "方案-判断闸门v3.md",
       "title": "方案：qwen-max 基模不变 + 判断闸门（v3，待用户确认）",
-      "size_kb": 7.2,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%96%B9%E6%A1%88-%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8v3.md",
-      "path": "agent_a_rebuild_v2/docs/方案-判断闸门v3.md"
+      "bytes": 7338,
+      "path": "agent_a_rebuild_v2/docs/方案-判断闸门v3.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%96%B9%E6%A1%88-%E5%88%A4%E6%96%AD%E9%97%B8%E9%97%A8v3.md"
     },
     {
       "file": "无回声验收-真实水平.md",
       "title": "无回声验收：系统真实水平（2026-12-02 02:05）",
-      "size_kb": 6.0,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%97%A0%E5%9B%9E%E5%A3%B0%E9%AA%8C%E6%94%B6-%E7%9C%9F%E5%AE%9E%E6%B0%B4%E5%B9%B3.md",
-      "path": "agent_a_rebuild_v2/docs/无回声验收-真实水平.md"
+      "bytes": 6179,
+      "path": "agent_a_rebuild_v2/docs/无回声验收-真实水平.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%97%A0%E5%9B%9E%E5%A3%B0%E9%AA%8C%E6%94%B6-%E7%9C%9F%E5%AE%9E%E6%B0%B4%E5%B9%B3.md"
+    },
+    {
+      "file": "明天开工清单.md",
+      "title": "明天开工清单 · 2026-12-05",
+      "bytes": 7589,
+      "path": "agent_a_rebuild_v2/docs/明天开工清单.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%98%8E%E5%A4%A9%E5%BC%80%E5%B7%A5%E6%B8%85%E5%8D%95.md"
     },
     {
       "file": "最终结论-精简提示词的价值与边界.md",
       "title": "最终结论：精简提示词的价值与边界（2026-12-02 17:40）",
-      "size_kb": 4.2,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E7%BB%93%E8%AE%BA-%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D%E7%9A%84%E4%BB%B7%E5%80%BC%E4%B8%8E%E8%BE%B9%E7%95%8C.md",
-      "path": "agent_a_rebuild_v2/docs/最终结论-精简提示词的价值与边界.md"
+      "bytes": 4304,
+      "path": "agent_a_rebuild_v2/docs/最终结论-精简提示词的价值与边界.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E7%BB%93%E8%AE%BA-%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D%E7%9A%84%E4%BB%B7%E5%80%BC%E4%B8%8E%E8%BE%B9%E7%95%8C.md"
     },
     {
       "file": "最终行动方案-20261202-1520.md",
       "title": "最终行动方案（2026-12-02 15:20）",
-      "size_kb": 4.8,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E8%A1%8C%E5%8A%A8%E6%96%B9%E6%A1%88-20261202-1520.md",
-      "path": "agent_a_rebuild_v2/docs/最终行动方案-20261202-1520.md"
+      "bytes": 4960,
+      "path": "agent_a_rebuild_v2/docs/最终行动方案-20261202-1520.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E8%A1%8C%E5%8A%A8%E6%96%B9%E6%A1%88-20261202-1520.md"
     },
     {
       "file": "最终裁决-验收集清洗与overflow观测.md",
       "title": "最终裁决：验收集先清洗，overflow 只观测（2026-12-02 15:30）",
-      "size_kb": 4.1,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E8%A3%81%E5%86%B3-%E9%AA%8C%E6%94%B6%E9%9B%86%E6%B8%85%E6%B4%97%E4%B8%8Eoverflow%E8%A7%82%E6%B5%8B.md",
-      "path": "agent_a_rebuild_v2/docs/最终裁决-验收集清洗与overflow观测.md"
+      "bytes": 4155,
+      "path": "agent_a_rebuild_v2/docs/最终裁决-验收集清洗与overflow观测.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E8%A3%81%E5%86%B3-%E9%AA%8C%E6%94%B6%E9%9B%86%E6%B8%85%E6%B4%97%E4%B8%8Eoverflow%E8%A7%82%E6%B5%8B.md"
     },
     {
       "file": "最终预案-待确认.md",
       "title": "最终预案（调研后修订版 · 待确认）",
-      "size_kb": 10.1,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E9%A2%84%E6%A1%88-%E5%BE%85%E7%A1%AE%E8%AE%A4.md",
-      "path": "agent_a_rebuild_v2/docs/最终预案-待确认.md"
+      "bytes": 10385,
+      "path": "agent_a_rebuild_v2/docs/最终预案-待确认.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%80%E7%BB%88%E9%A2%84%E6%A1%88-%E5%BE%85%E7%A1%AE%E8%AE%A4.md"
     },
     {
       "file": "本轮交付报告-20261202.md",
       "title": "本轮完整交付报告（2026-12-02）",
-      "size_kb": 5.0,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%AC%E8%BD%AE%E4%BA%A4%E4%BB%98%E6%8A%A5%E5%91%8A-20261202.md",
-      "path": "agent_a_rebuild_v2/docs/本轮交付报告-20261202.md"
+      "bytes": 5158,
+      "path": "agent_a_rebuild_v2/docs/本轮交付报告-20261202.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%9C%AC%E8%BD%AE%E4%BA%A4%E4%BB%98%E6%8A%A5%E5%91%8A-20261202.md"
     },
     {
       "file": "治本方案-两队裁决与实测.md",
       "title": "治本方案：两队裁决 + 我的实测（2026-12-02 02:25）",
-      "size_kb": 3.9,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%B2%BB%E6%9C%AC%E6%96%B9%E6%A1%88-%E4%B8%A4%E9%98%9F%E8%A3%81%E5%86%B3%E4%B8%8E%E5%AE%9E%E6%B5%8B.md",
-      "path": "agent_a_rebuild_v2/docs/治本方案-两队裁决与实测.md"
+      "bytes": 3957,
+      "path": "agent_a_rebuild_v2/docs/治本方案-两队裁决与实测.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E6%B2%BB%E6%9C%AC%E6%96%B9%E6%A1%88-%E4%B8%A4%E9%98%9F%E8%A3%81%E5%86%B3%E4%B8%8E%E5%AE%9E%E6%B5%8B.md"
     },
     {
       "file": "版式说明实验结果.md",
       "title": "版式说明实验：1 篇改善、4 篇无变化（2026-12-02 02:55）",
-      "size_kb": 3.2,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%89%88%E5%BC%8F%E8%AF%B4%E6%98%8E%E5%AE%9E%E9%AA%8C%E7%BB%93%E6%9E%9C.md",
-      "path": "agent_a_rebuild_v2/docs/版式说明实验结果.md"
+      "bytes": 3255,
+      "path": "agent_a_rebuild_v2/docs/版式说明实验结果.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%89%88%E5%BC%8F%E8%AF%B4%E6%98%8E%E5%AE%9E%E9%AA%8C%E7%BB%93%E6%9E%9C.md"
     },
     {
       "file": "病根修正-抄小标题.md",
       "title": "病根修正：模型抄的是小标题，丢的是小标题下面的内容（2026-12-02 02:45）",
-      "size_kb": 4.6,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%97%85%E6%A0%B9%E4%BF%AE%E6%AD%A3-%E6%8A%84%E5%B0%8F%E6%A0%87%E9%A2%98.md",
-      "path": "agent_a_rebuild_v2/docs/病根修正-抄小标题.md"
+      "bytes": 4718,
+      "path": "agent_a_rebuild_v2/docs/病根修正-抄小标题.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%97%85%E6%A0%B9%E4%BF%AE%E6%AD%A3-%E6%8A%84%E5%B0%8F%E6%A0%87%E9%A2%98.md"
     },
     {
       "file": "病根定位-抽象化.md",
       "title": "病根定位：模型在\"写作那一步\"把具体降级成抽象",
-      "size_kb": 4.5,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%97%85%E6%A0%B9%E5%AE%9A%E4%BD%8D-%E6%8A%BD%E8%B1%A1%E5%8C%96.md",
-      "path": "agent_a_rebuild_v2/docs/病根定位-抽象化.md"
+      "bytes": 4606,
+      "path": "agent_a_rebuild_v2/docs/病根定位-抽象化.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%97%85%E6%A0%B9%E5%AE%9A%E4%BD%8D-%E6%8A%BD%E8%B1%A1%E5%8C%96.md"
     },
     {
       "file": "相似度三层判断法.md",
       "title": "相似度的三层判断法（2026-12-02）",
-      "size_kb": 4.3,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%9B%B8%E4%BC%BC%E5%BA%A6%E4%B8%89%E5%B1%82%E5%88%A4%E6%96%AD%E6%B3%95.md",
-      "path": "agent_a_rebuild_v2/docs/相似度三层判断法.md"
+      "bytes": 4373,
+      "path": "agent_a_rebuild_v2/docs/相似度三层判断法.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%9B%B8%E4%BC%BC%E5%BA%A6%E4%B8%89%E5%B1%82%E5%88%A4%E6%96%AD%E6%B3%95.md"
     },
     {
       "file": "第1-2步执行结果.md",
       "title": "第 1、2 步执行结果（2026-12-02 14:10）",
-      "size_kb": 3.9,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%AC%AC1-2%E6%AD%A5%E6%89%A7%E8%A1%8C%E7%BB%93%E6%9E%9C.md",
-      "path": "agent_a_rebuild_v2/docs/第1-2步执行结果.md"
+      "bytes": 3963,
+      "path": "agent_a_rebuild_v2/docs/第1-2步执行结果.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%AC%AC1-2%E6%AD%A5%E6%89%A7%E8%A1%8C%E7%BB%93%E6%9E%9C.md"
     },
     {
       "file": "精简提示词-严格对比结论.md",
       "title": "精简提示词：严格对比结论（2026-12-02 16:55）",
-      "size_kb": 3.6,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D-%E4%B8%A5%E6%A0%BC%E5%AF%B9%E6%AF%94%E7%BB%93%E8%AE%BA.md",
-      "path": "agent_a_rebuild_v2/docs/精简提示词-严格对比结论.md"
+      "bytes": 3685,
+      "path": "agent_a_rebuild_v2/docs/精简提示词-严格对比结论.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D-%E4%B8%A5%E6%A0%BC%E5%AF%B9%E6%AF%94%E7%BB%93%E8%AE%BA.md"
     },
     {
       "file": "精简提示词-实测结论.md",
       "title": "精简提示词：实测结论（2026-12-02 16:05）",
-      "size_kb": 4.3,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D-%E5%AE%9E%E6%B5%8B%E7%BB%93%E8%AE%BA.md",
-      "path": "agent_a_rebuild_v2/docs/精简提示词-实测结论.md"
+      "bytes": 4389,
+      "path": "agent_a_rebuild_v2/docs/精简提示词-实测结论.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%B2%BE%E7%AE%80%E6%8F%90%E7%A4%BA%E8%AF%8D-%E5%AE%9E%E6%B5%8B%E7%BB%93%E8%AE%BA.md"
     },
     {
       "file": "红队第三轮核实.md",
       "title": "红队第三轮核实：一条改结论、一条被否（2026-12-02 15:10）",
-      "size_kb": 3.6,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BA%A2%E9%98%9F%E7%AC%AC%E4%B8%89%E8%BD%AE%E6%A0%B8%E5%AE%9E.md",
-      "path": "agent_a_rebuild_v2/docs/红队第三轮核实.md"
+      "bytes": 3714,
+      "path": "agent_a_rebuild_v2/docs/红队第三轮核实.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BA%A2%E9%98%9F%E7%AC%AC%E4%B8%89%E8%BD%AE%E6%A0%B8%E5%AE%9E.md"
     },
     {
       "file": "红队第二轮-四个洞的核实.md",
       "title": "红队第二轮：四个洞的核实（2026-12-02 14:50）",
-      "size_kb": 4.0,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BA%A2%E9%98%9F%E7%AC%AC%E4%BA%8C%E8%BD%AE-%E5%9B%9B%E4%B8%AA%E6%B4%9E%E7%9A%84%E6%A0%B8%E5%AE%9E.md",
-      "path": "agent_a_rebuild_v2/docs/红队第二轮-四个洞的核实.md"
+      "bytes": 4053,
+      "path": "agent_a_rebuild_v2/docs/红队第二轮-四个洞的核实.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BA%A2%E9%98%9F%E7%AC%AC%E4%BA%8C%E8%BD%AE-%E5%9B%9B%E4%B8%AA%E6%B4%9E%E7%9A%84%E6%A0%B8%E5%AE%9E.md"
     },
     {
       "file": "结论自检清单.md",
       "title": "结论自检清单（每次给结论前必填）",
-      "size_kb": 2.5,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BB%93%E8%AE%BA%E8%87%AA%E6%A3%80%E6%B8%85%E5%8D%95.md",
-      "path": "agent_a_rebuild_v2/docs/结论自检清单.md"
+      "bytes": 2602,
+      "path": "agent_a_rebuild_v2/docs/结论自检清单.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BB%93%E8%AE%BA%E8%87%AA%E6%A3%80%E6%B8%85%E5%8D%95.md"
     },
     {
       "file": "编辑取舍画像.md",
       "title": "阶段 2 结论：编辑取舍画像（评测基准，不进生成提示词）",
-      "size_kb": 3.7,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BC%96%E8%BE%91%E5%8F%96%E8%88%8D%E7%94%BB%E5%83%8F.md",
-      "path": "agent_a_rebuild_v2/docs/编辑取舍画像.md"
+      "bytes": 3807,
+      "path": "agent_a_rebuild_v2/docs/编辑取舍画像.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E7%BC%96%E8%BE%91%E5%8F%96%E8%88%8D%E7%94%BB%E5%83%8F.md"
     },
     {
       "file": "自查-我上一轮的判断错在哪.md",
       "title": "自查：我上一轮的判断有多少是错的（2026-12-02 15:05）",
-      "size_kb": 3.8,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%87%AA%E6%9F%A5-%E6%88%91%E4%B8%8A%E4%B8%80%E8%BD%AE%E7%9A%84%E5%88%A4%E6%96%AD%E9%94%99%E5%9C%A8%E5%93%AA.md",
-      "path": "agent_a_rebuild_v2/docs/自查-我上一轮的判断错在哪.md"
+      "bytes": 3882,
+      "path": "agent_a_rebuild_v2/docs/自查-我上一轮的判断错在哪.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%87%AA%E6%9F%A5-%E6%88%91%E4%B8%8A%E4%B8%80%E8%BD%AE%E7%9A%84%E5%88%A4%E6%96%AD%E9%94%99%E5%9C%A8%E5%93%AA.md"
     },
     {
       "file": "规则设计原则.md",
       "title": "规则设计原则",
-      "size_kb": 10.7,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%A7%84%E5%88%99%E8%AE%BE%E8%AE%A1%E5%8E%9F%E5%88%99.md",
-      "path": "agent_a_rebuild_v2/docs/规则设计原则.md"
+      "bytes": 10918,
+      "path": "agent_a_rebuild_v2/docs/规则设计原则.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%A7%84%E5%88%99%E8%AE%BE%E8%AE%A1%E5%8E%9F%E5%88%99.md"
     },
     {
       "file": "路径B-实验结果与裁决.md",
       "title": "路径 B 实验结果与最终裁决（2026-12-02）",
-      "size_kb": 5.0,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84B-%E5%AE%9E%E9%AA%8C%E7%BB%93%E6%9E%9C%E4%B8%8E%E8%A3%81%E5%86%B3.md",
-      "path": "agent_a_rebuild_v2/docs/路径B-实验结果与裁决.md"
+      "bytes": 5009,
+      "path": "agent_a_rebuild_v2/docs/路径B-实验结果与裁决.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84B-%E5%AE%9E%E9%AA%8C%E7%BB%93%E6%9E%9C%E4%B8%8E%E8%A3%81%E5%86%B3.md"
     },
     {
       "file": "路径B-长句范本裁决.md",
       "title": "路径 B（长句范本）裁决 —— 2026-12-02",
-      "size_kb": 3.8,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84B-%E9%95%BF%E5%8F%A5%E8%8C%83%E6%9C%AC%E8%A3%81%E5%86%B3.md",
-      "path": "agent_a_rebuild_v2/docs/路径B-长句范本裁决.md"
+      "bytes": 3847,
+      "path": "agent_a_rebuild_v2/docs/路径B-长句范本裁决.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84B-%E9%95%BF%E5%8F%A5%E8%8C%83%E6%9C%AC%E8%A3%81%E5%86%B3.md"
     },
     {
       "file": "路径全盘比较.md",
       "title": "内容质量再进一步的路径全盘比较（2026-12-02）",
-      "size_kb": 4.9,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84%E5%85%A8%E7%9B%98%E6%AF%94%E8%BE%83.md",
-      "path": "agent_a_rebuild_v2/docs/路径全盘比较.md"
+      "bytes": 5005,
+      "path": "agent_a_rebuild_v2/docs/路径全盘比较.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E8%B7%AF%E5%BE%84%E5%85%A8%E7%9B%98%E6%AF%94%E8%BE%83.md"
     },
     {
       "file": "阶段3-纯判断实验结论.md",
       "title": "阶段 3 结论：纯判断实验",
-      "size_kb": 3.6,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E9%98%B6%E6%AE%B53-%E7%BA%AF%E5%88%A4%E6%96%AD%E5%AE%9E%E9%AA%8C%E7%BB%93%E8%AE%BA.md",
-      "path": "agent_a_rebuild_v2/docs/阶段3-纯判断实验结论.md"
+      "bytes": 3684,
+      "path": "agent_a_rebuild_v2/docs/阶段3-纯判断实验结论.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E9%98%B6%E6%AE%B53-%E7%BA%AF%E5%88%A4%E6%96%AD%E5%AE%9E%E9%AA%8C%E7%BB%93%E8%AE%BA.md"
     },
     {
       "file": "阶段4-新闻眼实验结论.md",
       "title": "阶段 4 结论：新闻眼前置实验（真实条件重做）",
-      "size_kb": 3.5,
-      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E9%98%B6%E6%AE%B54-%E6%96%B0%E9%97%BB%E7%9C%BC%E5%AE%9E%E9%AA%8C%E7%BB%93%E8%AE%BA.md",
-      "path": "agent_a_rebuild_v2/docs/阶段4-新闻眼实验结论.md"
+      "bytes": 3569,
+      "path": "agent_a_rebuild_v2/docs/阶段4-新闻眼实验结论.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/docs/%E9%98%B6%E6%AE%B54-%E6%96%B0%E9%97%BB%E7%9C%BC%E5%AE%9E%E9%AA%8C%E7%BB%93%E8%AE%BA.md"
+    },
+    {
+      "file": "摘要生成规范.md",
+      "title": "摘要生成规范（v2 · 基于 838 条「原文 + 摘要」全量语料分析）",
+      "bytes": 37182,
+      "path": "agent_a_rebuild_v2/data/summary_spec/摘要生成规范.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/data/summary_spec/%E6%91%98%E8%A6%81%E7%94%9F%E6%88%90%E8%A7%84%E8%8C%83.md"
+    },
+    {
+      "file": "主流媒体盘点.md",
+      "title": "素材库主流媒体盘点报告",
+      "bytes": 17763,
+      "path": "agent_a_rebuild_v2/data/主流媒体盘点.md",
+      "raw_url": "https://raw.githubusercontent.com/DaivdWei/news-writing-assistant/main/agent_a_rebuild_v2/data/%E4%B8%BB%E6%B5%81%E5%AA%92%E4%BD%93%E7%9B%98%E7%82%B9.md"
     }
   ],
-  "docs_count": 60,
-  "open_issues_titles": [
-    "🔴 P0：结构性错误（直接影响内容对错）",
-    "P0-1 措施骨架被整条丢弃 ⚠️ 最新发现，最严重",
-    "P0-2 事实与判断严重失衡 ⚠️ 最新发现",
-    "P0-3 第三方描述漏网 ⚠️ 最新发现",
-    "P0-4 标题来源重复 ⚠️ 最新发现",
-    "🟠 P1：质量短板（影响评分但不影响正确性）",
-    "P1-1 完整度低（60% 主集 / 53% 难例集）",
-    "P1-2 长文完整度明显更差",
-    "P1-3 多源合成失败",
-    "🟡 P2：形态差异（已改善但仍有余量）",
-    "P2-1 字数仍偏长 +30 字（已从 +54 改善）",
-    "P2-2 句数偶发多 1 句",
-    "⚪ P3：已解决（登记备查）",
-    "症结：**系统只认\"信息点\"，不认\"信息结构\"**",
-    "方向 A：让 map 阶段保留\"结构标签\"（治 P0-1、P1-1）",
-    "方向 B：评述类强制区分事实/判断（治 P0-2）",
-    "方向 C：补全校验器缺口（治 P0-3、P0-4）",
-    "方向 D：chunk 覆盖策略（治 P1-2、P1-3）"
-  ],
-  "measured_baselines": [
-    {
-      "doc": "2026-12-02升级记录.md",
-      "lines": [
-        "- v3-10 原文块 1 有 30 个数字 → 提取出的要点里 30 个，**保留率 100%**"
-      ]
-    },
-    {
-      "doc": "2026-12-03-ABC方案可行性.md",
-      "lines": [
-        "- 数字：报道类 P50 只有 1 个",
-        "| **Conciseness 简洁** | 是否超出编辑分布 | 对照真实日报 P50/P75/P90 | 落在 P25-P90 |",
-        "- 改为：超出编辑 P90 扣分，超出 P75 轻微扣分",
-        "现在的 30 篇验证集是**\"较长的例子\"**——P50=210，而真实日报 P50 是 133（报道类 118）。"
-      ]
-    },
-    {
-      "doc": "2026-12-03-BC完成报告.md",
-      "lines": [
-        "| **判断/评价** | **1%** | **4%** |",
-        "**推论（旧评估器全错在这）**：报道类几乎不写判断、数字是主体、表态仅 5% → 旧版强制\"表态+数字各≥2条\"是反的。",
-        "| **简洁** | 对照 corpus 分位数 | ≤ P90 |",
-        "| 类型 | n | P50 | P90 |"
-      ]
-    },
-    {
-      "doc": "2026-12-03-人工读原文发现.md",
-      "lines": [
-        "这可能比之前发现的所有问题都更能解释\"完整度 60% 上不去\"。",
-        "| v4-086（大就业观） | 数据支撑判断（焊工供需比 1∶8.5），不空谈 |"
-      ]
-    },
-    {
-      "doc": "2026-12-03-本轮修复总报告.md",
-      "lines": [
-        "| **西安网条：大量说事实** | \"不写判断\"不成立（系统 84% 有判断 = 编辑）；真病是**篇幅固定偏长**（47/50 比编辑长，中位 +82 字） |",
-        "修正后：完整度 60% → 64%，**剩余 95 个漏句里官话 0 个**（口径干净了）。",
-        "| **\"跌破 P25 就弃用\"** | 纠错重写版完整度 **0.933 vs 0.800**，0 条下降。加了等于退回更差状态 |",
-        "- 判断/观点 51%"
-      ]
-    },
-    {
-      "doc": "2026-12-03-本轮成果全景.md",
-      "lines": [
-        "| 完整度 | 0.800 | 0.742 | **0.796** | — |",
-        "| 1 | 报道类偏长一倍是问题 | corpus（简报）P50=161 vs 日报 P50=118，不同体裁 | ❌ 用错参照系 |",
-        "**唯一剩下的真短板：完整度 60%（主集）/ 53%（难例集）**",
-        "**为什么是这个**：完整度低 86% 是真漏实质信息。而 v4-001 证明了——编码在\"另一个 chunk\"里的信息，写作层根本看不到。**这是供给端问题，改提示词无用。**"
-      ]
-    },
-    {
-      "doc": "2026-12-03-结构量化.md",
-      "lines": [
-        "| 措施动词保留率（系统∩编辑 / 编辑） | 均值 0.517，中位 0.5 | — |",
-        "差距最大的是**\"抽象措施句（有措施、无数字）\"的保留**：报道类占比 51.6% → 32.4%（−19.2pp），绝对量 −30%。以下 5 例按\"丢得最狠\"排序，均为 verify3 原始文本。",
-        "- 反对\"无结构\"：措施句占比持平、分层感系统反超、32.5% 的篇目措施句比编辑还多、措施动词保留率 0.52。系统明显是\"读懂并保留了措施\"的。",
-        "证据：map 阶段的产物（措施小标题/要点）并没有丢——系统措施句数量并不少，甚至 32.5% 的篇目更多；丢的是**写作阶段对\"抽象句\"的保留意愿**。改 map 收益很低。"
-      ]
-    },
-    {
-      "doc": "2026-12-03-评述判断量化.md",
-      "lines": [
-        "1. **用户这条个案成立，但病因不是「不写判断」，是「事实铺陈超长」。** 该摘要 336 字 / 6 句 / 4 句事实（其中 3 句连续），编辑评述类字数 P90=344，这条正卡在 P90；判断句 2 条（占比 33%，正文规则判 3 条是因为「不能聘用」引号内被误判）。**判断条数不缺失，篇幅越界。**",
-        "2. **系统层面：判断句条数与编辑基本持平**（1.50 vs 编辑 1.77 / 同批 gold 1.58；配对差中位数 0），**但篇幅系统性偏长**：字数中位 311 vs gold 224（+39%），**47/50 篇比编辑长**，系统字数标准差仅 29（编辑 122）——说明生成器是按固定长度写满，而不是按信息量写。",
-        "3. **「判断少」的观感来自稀释**：判断句字数份额 36.9%（编辑 45.8%、gold 43.7%），每百字判断句 0.49（编辑 0.65，−25%）。判断没少几条，是被更多事实句摊薄了。",
-        "4. **「判断只堆在末尾」不是系统独有**：编辑末句为判断 57%、gold 54%、系统 60%；判断句相对位置均值 0.58/0.60/0.61。**这是评述类摘要的体裁常态，不是缺陷**——所以「评述开篇必须是判断」这类硬规则方向就是错的（数据见 §5）。"
-      ]
-    },
-    {
-      "doc": "2026-12-03-问题总清单.md",
-      "lines": [
-        "- 数字密度 **7.1/百字**，超过 **97%** 的编辑条目（编辑 P50 只有 1.5）",
-        "**编辑基准**：评述类含判断句比例 P50=25%、P75=43%",
-        "- 原文 <1500 字：完整度 0.82",
-        "- 原文 ≥2500 字：完整度 **0.68**"
-      ]
-    },
-    {
-      "doc": "2026-12-03-闸门修复.md",
-      "lines": [
-        "| 完整度 | 0.800 | 0.742 | **0.796** | — |",
-        "| P50 | **234** | **180** | **+54** |",
-        "| P90 | 287 | 244 | +43 |"
-      ]
-    },
-    {
-      "doc": "2026-12-03第三轮-取舍攻坚.md",
-      "lines": [
-        "| 报道类中位 | 271 | **118**（P50） |",
-        "| 评述类中位 | 304 | **216**（P50） |",
-        "| 类型 | P50 | P75 | P90 | P99 |",
-        "**\"600 字\"是我 12-02 为鼓励 qwen-max 写全加的，毫无数据依据**（报道类 P90 只有 187，最长 498）。qwen4-max 很可能照着这句在写。"
-      ]
-    },
-    {
-      "doc": "2026-12-03系统评估报告.md",
-      "lines": [
-        "| 类型 | 系统 | 真实日报 P50 | 差距 |",
-        "给编辑两个版本：短档（P50×0.9）+ 标准档。真实语料 22.5% 本就超 P75，单档必然两头不讨好。",
-        "> **这套系统的\"底线\"已经很扎实了（硬伤归零），\"上限\"还差编辑一大截（取舍判断）。而\"上限\"这件事，按 EMNLP 2026 的结论，是当前所有大模型都没解决的——包括 GPT-5.4。**"
-      ]
-    },
-    {
-      "doc": "50篇全量验收结果.md",
-      "lines": [
-        "- 清洗保留率中位 1.0，最低 0.93，误删 0"
-      ]
-    },
-    {
-      "doc": "三方对齐-我的判断错了.md",
-      "lines": [
-        "- **严口径只剩 14/50**，专名平均保留率 **0.81**",
-        "`全部设想汇总与可行性.md:36` 记录着 B2「名字必须保留」**判据精度仅 32%，已判失败**。",
-        "| 专名丢失比例 | 58% 丢核心信息 | 严口径 14/50，平均保留 0.81 | **红队对**。蓝队抽样 12 篇里包含了几篇\"整段被舍\"的，把它算成\"丢专名\" |"
-      ]
-    },
-    {
-      "doc": "三方诊断对齐-真症结.md",
-      "lines": [
-        "2. **字数锚在 P50**：报道类 target 封顶 199 字",
-        "但：**报道类 target=P50=199，使 9 篇 gold>280 的报道类结构不可达**（其中 7 篇属于验收集坏样本）。",
-        "2. **map 那句指令与\"判断句集体漏掉\"是同一病**——12-01 已验证修正有效（粒度分歧 1.76x→1.24x），但产线还在用旧版",
-        "- 结论/表态 **必须保留**（编辑留 42.7%）"
-      ]
-    },
-    {
-      "doc": "信息点抽取规范.md",
-      "lines": [
-        "一条能独立成立的**陈述**：事实、判断、定义、主张、数量、归因、评价都算，具体分类见下节。例如「在21个省份铺开技能培训」「报名人数同比增长12%」「教育部要求不得设置歧视性门槛」「文化底蕴是数字文创的根与魂」。"
-      ]
-    },
-    {
-      "doc": "全部设想汇总与可行性.md",
-      "lines": [
-        "| B2 | 名字必须保留 | ❌ 失败（历史） | 判据精度32% |"
-      ]
-    },
-    {
-      "doc": "内容质量诊断-读原文.md",
-      "lines": [
-        "- **编辑**：数据（1.6亿、5000家、1800万岗位）→ 落一句判断\"这也让支付宝成国内最大的灵活就业聚合平台\"。**落点是判断。**"
-      ]
-    },
-    {
-      "doc": "判断闸门v8-执行与验证结果.md",
-      "lines": [
-        "- 保留率中位 **1.0**，最低 **0.932**，**误删 0**"
-      ]
-    },
-    {
-      "doc": "取舍规律观察.md",
-      "lines": [
-        "> 2. 判断系统输出好坏时，能说出\"这里该留的东西被删了\"，而不是只会说\"比标准短 30%\"。",
-        "| 原文字数 | n | 摘要 P25 | P50 | P75 |",
-        "P50 从 164 涨到 219（+33%），趋势成立。",
-        "原文每条中位 **7 个机构** → 摘要中位 **0 个**（保留率 11%）。"
-      ]
-    },
-    {
-      "doc": "实验-长文不分块的效果.md",
-      "lines": [
-        "| 3 | R1/R2 清洗 | 蓝队实测保留率 0.988、误删 0，低风险，可做 |"
-      ]
-    },
-    {
-      "doc": "已否决方案.md",
-      "lines": [
-        "| **用 Jev 做判断闸门** | 2026-12-02 | 准确率仅 67.8%；算术/抗干扰/中文三项都是短板；rubric 判断退化最严重 | `最终预案-待确认.md` |",
-        "| 把「人名校验误拦率 2.37%」外推成\"content 可靠\"、拿去给其他 content 比对式校验背书 | 2.37% 只反映**人名**校验的可靠性——人名不容易因入料不全而整段丢失；而**文件名、数字、机构全称**更容易被\"合并稿只抓到第一篇\"系统性影响（2026-12-03 实测 42/283 条书名号对不上，74% 是合并稿入料） | 每个基于 content 比对的校验都要**单"
-      ]
-    },
-    {
-      "doc": "强制引用-否证与转向.md",
-      "lines": [
-        "- 1202-2 同理（97%、200万人、专业动态调整、联盟实体化…全具体），编辑只要 148 字一句判断"
-      ]
-    },
-    {
-      "doc": "总纲-从调研到执行.md",
-      "lines": [
-        "| 用 Jev 做判断 | 准确率 67.8%，且\"算术/抗干扰/中文\"三项都是短板，rubric 判断退化最严重 |"
-      ]
-    },
-    {
-      "doc": "方案-判断闸门v3.md",
-      "lines": [
-        "先**不引入新模型**，用 qwen-max 自己跑一次\"只判断不写作\"的轻量调用（短 prompt，约 400 字），成本极低（一次约 0.01 元）。",
-        "| 2 | 写闸门1（取舍判断，qwen-max 轻量调用） | 0.2 元 | 判断结果人工读 5 篇，看是否抓到新闻眼 |"
-      ]
-    },
-    {
-      "doc": "最终行动方案-20261202-1520.md",
-      "lines": [
-        "- R1 导航块删除：60 篇中位保留 0.988"
-      ]
-    },
-    {
-      "doc": "最终裁决-验收集清洗与overflow观测.md",
-      "lines": [
-        "实测 1201-10、1201-24 清洗后保留率 0.93，**版面目录原样进 prompt**。",
-        "3. **我自己又一次\"证据不足就下结论\"** —— overflow 那条，我想拿\"29% 超上限\"去改代码，但代码里明写着\"机制做法必须保留\"，我没有触发日志就断言它删做法"
-      ]
-    },
-    {
-      "doc": "最终预案-待确认.md",
-      "lines": [
-        "- `scale_score` **靠正则抽取数字/金额/人数**，不靠模型判断（调研：量级维度标注一致性仅 κ=0.08，模型判不了）"
-      ]
-    },
-    {
-      "doc": "本轮交付报告-20261202.md",
-      "lines": [
-        "| 1 | `generator.py:919` | 「原文里的…**他国情况**…一律不写」把\"他国情况\"当题材黑名单 | 760 是报道类、主体是日本 51% 篇幅，被这条逐字判死 | 改为「按是不是核心事实判断，不看题材」，并明确\"不是按篇幅等比放大\" |",
-        "| 3 | `spec:11` / `spec:100` / `spec:151` | 三处都写「**百分比一律不写**」，且自相矛盾（L152 说承载结论的要写） | **全量 4119 条编辑摘要实测 467 条含百分比（11.3%）**，原规范写的\"保留率 0%\"是错的 | 三处统一为「承载结论的比例要写，装饰性成绩单比例删」 |",
-        "| 4 | `spec:100` | 实测数据\"N=499/133、保留率 0%\" | 同上，全量核实为 11.3% | 改为真实数据并给出判据 |",
-        "| 2 | 名字必须保留 | 形态判据精度仅 32% |"
-      ]
-    },
-    {
-      "doc": "红队第三轮核实.md",
-      "lines": [
-        "| R1/R2：导航块/署名行删除 | 保留率 0.988、误删 0，但**对 1202-1 无效** | ✅ 低风险可做 |"
-      ]
-    },
-    {
-      "doc": "红队第二轮-四个洞的核实.md",
-      "lines": [
-        "| 3 | 结构清洗 R1/R2/R3 | 0 元 | 蓝队实测保留率 0.988、误删 0 |"
-      ]
-    },
-    {
-      "doc": "编辑取舍画像.md",
-      "lines": [
-        "- 证据：28 篇编辑摘要**保留 10 条带百分比的数字**，全是承载结论的关键比例（321「就业五年降约 25%」「15% 生产率→9% 员工被替代」、760「日企校招减约 40%」「约 35% 在 30 岁前未获正规雇佣」、143「招聘量仅增 0.8%」）。"
-      ]
-    },
-    {
-      "doc": "自查-我上一轮的判断错在哪.md",
-      "lines": [
-        "**数据支持**：专名保留率与字数比例几乎无相关（专名 100% 的 1202-1 只写 69% 字数，专名 0% 的 1202-3 写了 143%）。"
-      ]
-    },
-    {
-      "doc": "规则设计原则.md",
-      "lines": [
-        "- 反过来看更清楚：有一条 415 字压到 164 字，**字数降 61%**，但内容从\"堆细节\"变成\"事件 + 专家判断\"的正确结构——**字数指标说不清这是变好还是变差**。"
-      ]
-    },
-    {
-      "doc": "阶段3-纯判断实验结论.md",
-      "lines": [
-        "**结果**：总一致率 15.0%，模型砍掉但摘要提到的有 96 条。看起来像\"模型判断很差\"。",
-        "所以这个 15% 是假信号，不代表模型判断差。",
-        "- 模型判断保留率：21.6%（226/1048），三份分别 23.5% / 17.7% / 24.6%"
-      ]
-    }
-  ],
-  "layers": {
-    "Raw": "事实锚点层，存原始素材，不加工",
-    "Wiki/sources": "单篇摘要层",
-    "Wiki/Knowledge": "跨源综合层",
-    "Outputs": "交付物层"
+  "docs_count": 94,
+  "extra_docs_count": 2,
+  "retrieval_index": {
+    "file": "agent_a_rebuild_v2/data/fewshot_index.json",
+    "note": "可由 build_corpus.py 从 corpus.json 重建，未随仓库公开",
+    "known_limitation": "TF-IDF 2-gram 内容相似度，只传格式不传取舍",
+    "evidence": "标签随机替换性能只掉 0-5 点（已否决方案第 2 条）"
   },
-  "raw_url_note": "raw_url 已做 URL 百分号编码（%E5%B7%B2...），可直接粘贴到浏览器或交给 AI 抓取。未编码的中文路径在 raw 直链上会返回 404 —— 抓取前不要手动去掉编码。每条的 path 字段是未编码的仓库内相对路径，用于人工定位。"
+  "boundary": {
+    "no_backend": "19 个端点在本地运行、无鉴权，刻意未对外暴露",
+    "auth_gap": "Depends/Security/Authorization 全搜不到；CORS 仅放行本机 8000-8002",
+    "excluded_from_repo": [
+      "语料原文",
+      "范文 docx",
+      "缓存与运行时产物",
+      ".env 密钥",
+      "本机记忆日志（含本机用户名与绝对路径）",
+      "清理脚本的自动备份目录"
+    ]
+  }
 }
